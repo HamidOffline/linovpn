@@ -37,7 +37,7 @@ android {
     defaultConfig {
         applicationId = "com.linovpn.pro"
         minSdk = 24
-        targetSdk = providers.gradleProperty("LINO_TARGET_SDK").orNull?.toInt() ?: 37
+        targetSdk = providers.gradleProperty("LINO_TARGET_SDK").orNull?.toInt() ?: 36
         versionCode = 40000
         versionName = "4.0.0"
 
