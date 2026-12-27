@@ -7,6 +7,7 @@ on:
     paths:
       - "client/**"
       - "vendor/upstream-v2rayN/**"
+      - "native/windows/**"
       - ".gitmodules"
       - ".github/workflows/flutter-client.yml"
   pull_request:
@@ -103,6 +104,8 @@ jobs:
         run: dotnet publish vendor/upstream-v2rayN/v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishReadyToRun=false --output artifacts/native-webapi
       - name: Publish upstream v2rayN Windows UI
         run: dotnet publish vendor/upstream-v2rayN/v2rayN/v2rayN.Windows/v2rayN.Windows.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=false --output artifacts/native-ui
+      - name: Publish Windows runtime supervisor
+        run: dotnet publish native/windows/LinoRuntimeSupervisor.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=false --output artifacts/native-supervisor
       - name: Assemble native runtime beside Flutter shell
         shell: pwsh
         run: |
@@ -110,6 +113,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $native | Out-Null
           Copy-Item "artifacts/native-webapi/*" $native -Recurse -Force
           Copy-Item "artifacts/native-ui/*" $native -Recurse -Force
+          Copy-Item "artifacts/native-supervisor/*" $native -Recurse -Force
       - uses: actions/upload-artifact@v4
         with:
           name: linovpn-windows-flutter-upstream-integrated
