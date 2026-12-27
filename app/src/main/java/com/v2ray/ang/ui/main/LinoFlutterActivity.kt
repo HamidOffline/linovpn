@@ -45,6 +45,7 @@ class LinoFlutterActivity : FlutterActivity() {
     private var statusJob: Job? = null
     private var failoverMonitorStarted = false
     private var manualDisconnectRequested = false
+    private var nativeSettingsOpen = false
     private var suppressFailoverUntil = 0L
     private var failoverJob: Job? = null
 
@@ -88,9 +89,12 @@ class LinoFlutterActivity : FlutterActivity() {
         // Reconcile the Flutter dashboard with the daemon, including a tunnel started
         // before this Activity was opened or while the upstream settings screen was active.
         mainViewModel.onAction(MainAction.RefreshServiceState)
-        lifecycleScope.launch {
-            delay(700)
-            manualDisconnectRequested = !mainViewModel.uiState.value.isRunning
+        if (nativeSettingsOpen) {
+            nativeSettingsOpen = false
+            lifecycleScope.launch {
+                delay(700)
+                manualDisconnectRequested = !mainViewModel.uiState.value.isRunning
+            }
         }
     }
 
@@ -331,6 +335,7 @@ class LinoFlutterActivity : FlutterActivity() {
                 }
                 "openNativeApp" -> {
                     manualDisconnectRequested = true
+                    nativeSettingsOpen = true
                     startActivity(Intent(this, MainActivity::class.java))
                     result.success(mapOf("ok" to true))
                 }
