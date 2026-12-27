@@ -6,6 +6,8 @@ on:
       - nextgen/official-upstream-rebuild
     paths:
       - "client/**"
+      - "vendor/upstream-v2rayN/**"
+      - ".gitmodules"
       - ".github/workflows/flutter-client.yml"
   pull_request:
     branches:
@@ -37,6 +39,15 @@ jobs:
       - name: Generate Android host project if absent
         working-directory: client
         run: flutter create --platforms=android --org com.linovpn --project-name linovpn_client --no-pub .
+      - name: Bundle pinned Vazirmatn font
+        run: |
+          mkdir -p client/assets/fonts
+          curl --fail --location "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -o client/assets/fonts/Vazirmatn-Regular.ttf
+      - name: Bundle pinned Vazirmatn font
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path client/assets/fonts | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -OutFile "client/assets/fonts/Vazirmatn-Regular.ttf"
       - name: Resolve packages
         working-directory: client
         run: flutter pub get
@@ -82,9 +93,24 @@ jobs:
       - name: Build Windows release
         working-directory: client
         run: flutter build windows --release
+      - name: Set up .NET SDK for pinned upstream runtime
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish upstream v2rayN WebAPI runtime
+        run: dotnet publish vendor/upstream-v2rayN/v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishReadyToRun=false --output artifacts/native-webapi
+      - name: Publish upstream v2rayN Windows UI
+        run: dotnet publish vendor/upstream-v2rayN/v2rayN/v2rayN.Windows/v2rayN.Windows.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=false --output artifacts/native-ui
+      - name: Assemble native runtime beside Flutter shell
+        shell: pwsh
+        run: |
+          $native = "client/build/windows/x64/runner/Release/native"
+          New-Item -ItemType Directory -Force -Path $native | Out-Null
+          Copy-Item "artifacts/native-webapi/*" $native -Recurse -Force
+          Copy-Item "artifacts/native-ui/*" $native -Recurse -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: linovpn-flutter-windows-preview
+          name: linovpn-windows-flutter-upstream-integrated
           path: client/build/windows/x64/runner/Release/**
           if-no-files-found: error
           retention-days: 7
