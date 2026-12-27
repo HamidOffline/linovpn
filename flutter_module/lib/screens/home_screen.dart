@@ -124,7 +124,7 @@ class HomeScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: busy || testing ? null : (connected ? onDisconnect : onConnect),
+                  onPressed: busy || (!connected && testing) ? null : (connected ? onDisconnect : onConnect),
                   icon: Icon(connected ? Icons.power_settings_new_rounded : Icons.bolt_rounded),
                   label: Text(busy ? strings.running : (connected ? strings.disconnect : strings.connect)),
                 ),
