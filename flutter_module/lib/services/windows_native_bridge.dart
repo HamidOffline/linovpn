@@ -11,6 +11,7 @@ class WindowsNativeBridge {
   final List<String> _recentLogs = <String>[];
   Process? _process;
   String? _baseUrl;
+  Directory? _runtimeDirectory;
   String? _sessionToken;
   Future<void>? _starting;
 
@@ -150,12 +151,14 @@ class WindowsNativeBridge {
             'isSubscription': false,
           });
         case 'openNativeApp':
-          final exe = File(Directory(File(Platform.resolvedExecutable).parent.path)
-              .uri.resolve('native/v2rayN.exe').toFilePath());
-          if (!await exe.exists()) {
+          final runtime = _runtimeDirectory;
+          final exe = runtime == null ? null : File(runtime.uri.resolve('v2rayN.exe').toFilePath());
+          if (exe == null || !await exe.exists()) {
             return <String, Object?>{'ok': false, 'reason': 'native_advanced_ui_not_packaged'};
           }
-          await Process.start(exe.path, const <String>[], workingDirectory: exe.parent.path);
+          await shutdown();
+          final nativeUi = await Process.start(exe.path, const <String>[], workingDirectory: exe.parent.path);
+          await nativeUi.exitCode;
           return <String, Object?>{'ok': true};
         default:
           return <String, Object?>{'ok': false, 'reason': 'unsupported_method'};
@@ -210,6 +213,26 @@ class WindowsNativeBridge {
     };
   }
 
+  Future<void> _syncRuntimeFiles(Directory source, Directory target) async {
+    if (!await source.exists()) {
+      throw StateError('The packaged upstream native runtime folder is missing: ' + source.path);
+    }
+    await target.create(recursive: true);
+    const preservedDataDirectories = <String>{
+      'bin', 'guiConfigs', 'guiDB', 'guiLogs', 'guiBackups',
+      'guiFonts', 'guiTemps', 'binConfigs',
+    };
+    await for (final entity in source.list(followLinks: false)) {
+      final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
+      if (entity is Directory) {
+        if (preservedDataDirectories.contains(name)) continue;
+        await _syncRuntimeFiles(entity, Directory(target.path + Platform.pathSeparator + name));
+      } else if (entity is File) {
+        await entity.copy(target.path + Platform.pathSeparator + name);
+      }
+    }
+  }
+
   Future<void> _ensureStarted() async {
     if (_process != null && _baseUrl != null && _sessionToken != null) return;
     if (_starting != null) {
@@ -227,8 +250,12 @@ class WindowsNativeBridge {
   Future<void> _start() async {
     if (!Platform.isWindows) throw UnsupportedError('Windows native bridge called on a non-Windows platform.');
     final appDirectory = Directory(File(Platform.resolvedExecutable).parent.path);
-    final nativeDirectory = Directory(appDirectory.uri.resolve('native/').toFilePath());
-    final executable = File(nativeDirectory.uri.resolve('v2rayN.WebAPI.exe').toFilePath());
+    final packagedNativeDirectory = Directory(appDirectory.uri.resolve('native/').toFilePath());
+    final localRoot = Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
+    final runtimeDirectory = Directory(localRoot + Platform.pathSeparator + 'LinoVPN' + Platform.pathSeparator + 'Runtime');
+    await _syncRuntimeFiles(packagedNativeDirectory, runtimeDirectory);
+    _runtimeDirectory = runtimeDirectory;
+    final executable = File(runtimeDirectory.uri.resolve('v2rayN.WebAPI.exe').toFilePath());
     if (!await executable.exists()) {
       throw StateError('The bundled v2rayN.WebAPI runtime is missing: ' + executable.path);
     }
@@ -238,18 +265,14 @@ class WindowsNativeBridge {
     await probe.close();
     final keyBytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
     final key = base64UrlEncode(keyBytes).replaceAll('=', '');
-    final dataRoot = Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
-    final dataDirectory = Directory(dataRoot + Platform.pathSeparator + 'LinoVPN' + Platform.pathSeparator + 'WebRuntime');
-    await dataDirectory.create(recursive: true);
 
     _baseUrl = 'http://127.0.0.1:' + port.toString();
     final process = await Process.start(
       executable.path,
       <String>['--urls', _baseUrl!],
-      workingDirectory: nativeDirectory.path,
+      workingDirectory: runtimeDirectory.path,
       environment: <String, String>{
         'V2RAYN_WEB_API_KEY': key,
-        'V2RAYN_DATA_HOME': dataDirectory.path,
         'V2RAYN_WEB_AUTOSTART': 'false',
       },
       includeParentEnvironment: true,
