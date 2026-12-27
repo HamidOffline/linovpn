@@ -1,7 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
-  const SubscriptionsScreen({super.key});
+  const SubscriptionsScreen({
+    super.key,
+    required this.subscriptions,
+    required this.onAdd,
+    required this.onRefresh,
+    required this.onImport,
+  });
+
+  final List<Map<String, Object?>> subscriptions;
+  final Future<void> Function(String) onAdd;
+  final Future<void> Function() onRefresh;
+  final Future<void> Function(String) onImport;
 
   @override
   State<SubscriptionsScreen> createState() => _SubscriptionsScreenState();
@@ -9,7 +21,7 @@ class SubscriptionsScreen extends StatefulWidget {
 
 class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   final _controller = TextEditingController();
-  final List<String> _subscriptions = [];
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -17,28 +29,44 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     super.dispose();
   }
 
-  void _add() {
+  Future<void> _add() async {
     final value = _controller.text.trim();
-    if (value.isEmpty) return;
     final uri = Uri.tryParse(value);
     if (uri == null || !{'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لینک معتبر HTTP یا HTTPS وارد کنید.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لینک معتبر HTTP یا HTTPS وارد کنید.')),
+      );
       return;
     }
-    setState(() {
-      if (!_subscriptions.contains(value)) _subscriptions.add(value);
-      _controller.clear();
-    });
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لینک در فهرست موقت این صفحه ثبت شد؛ همگام‌سازی تا اتصال موتور غیرفعال است.')));
+    setState(() => _busy = true);
+    await widget.onAdd(value);
+    if (!mounted) return;
+    _controller.clear();
+    setState(() => _busy = false);
+  }
+
+  Future<void> _pasteImport() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (text.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('متنی در کلیپ‌بورد پیدا نشد.')),
+      );
+      return;
+    }
+    await widget.onImport(text);
   }
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(22),
     children: [
-      const Text('اشتراک‌ها', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+      Row(children: [
+        const Expanded(child: Text('اشتراک‌ها', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900))),
+        IconButton(onPressed: _busy ? null : widget.onRefresh, tooltip: 'به‌روزرسانی همه', icon: const Icon(Icons.sync_rounded)),
+      ]),
       const SizedBox(height: 6),
-      const Text('لینک اشتراک را وارد کنید؛ دریافت و تبدیل واقعی به اتصال موتور بومی نیاز دارد.', style: TextStyle(color: Colors.grey)),
+      const Text('افزودن و همگام‌سازی مستقیم با مدیریت اشتراک موتور اصلی', style: TextStyle(color: Colors.grey)),
       const SizedBox(height: 22),
       TextField(
         controller: _controller,
@@ -48,24 +76,34 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         onSubmitted: (_) => _add(),
       ),
       const SizedBox(height: 12),
-      FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add_link_rounded), label: const Text('افزودن لینک')),
+      FilledButton.icon(
+        onPressed: _busy ? null : _add,
+        icon: const Icon(Icons.add_link_rounded),
+        label: Text(_busy ? 'در حال دریافت…' : 'افزودن و دریافت سرورها'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _pasteImport,
+        icon: const Icon(Icons.content_paste_go_rounded),
+        label: const Text('وارد کردن از کلیپ‌بورد'),
+      ),
       const SizedBox(height: 22),
-      for (final item in _subscriptions)
+      for (final item in widget.subscriptions)
         Card(
+          margin: const EdgeInsets.only(bottom: 10),
           child: ListTile(
             leading: const Icon(Icons.link_rounded),
-            title: Text(item, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: const Text('ذخیره موقت در رابط کاربری'),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: () => setState(() => _subscriptions.remove(item)),
-            ),
+            title: Text(item['name']?.toString().isNotEmpty == true
+                ? item['name'].toString() : 'اشتراک'),
+            subtitle: Text(item['url']?.toString() ?? '', textDirection: TextDirection.ltr,
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: Text((item['serverCount'] ?? 0).toString() + ' سرور'),
           ),
         ),
-      if (_subscriptions.isEmpty)
+      if (widget.subscriptions.isEmpty)
         const Card(child: Padding(
           padding: EdgeInsets.all(22),
-          child: Center(child: Text('هنوز لینکی اضافه نشده', style: TextStyle(color: Colors.grey))),
+          child: Center(child: Text('هنوز اشتراکی اضافه نشده', style: TextStyle(color: Colors.grey))),
         )),
     ],
   );
