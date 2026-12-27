@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
@@ -15,7 +14,7 @@ import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.ScannerActivity
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
@@ -31,7 +30,7 @@ import kotlinx.coroutines.flow.first
  * Flutter is the primary LinoVPN shell. All proxy parsing, profile storage, testing and
  * tunnel lifecycle remain owned by the pinned v2rayNG native implementation.
  */
-class LinoFlutterActivity : FlutterActivity() {
+class LinoFlutterActivity : FlutterFragmentActivity() {
     // Resolve the upstream ViewModel explicitly. FlutterActivity owns a ViewModelStore,
     // but its Kotlin delegate inference differs across the pinned AndroidX/Kotlin toolchain.
     private val mainViewModel: MainViewModel by lazy(LazyThreadSafetyMode.NONE) {
@@ -394,7 +393,7 @@ class LinoFlutterActivity : FlutterActivity() {
                 val latest = mainViewModel.uiState.value
                 if (!latest.isRunning || latest.isTesting || manualDisconnectRequested) continue
                 // Read the persisted test result directly; the UI group cache refreshes just after the test event.
-                val selectedDelay = MmkvManager.decodeServerAffiliationInfo(latest.selectedGuid)
+                val selectedDelay = MmkvManager.decodeServerAffiliationInfo(latest.selectedGuid.orEmpty())
                     ?.testDelayMillis ?: 0L
                 if (selectedDelay <= 0L) mainViewModel.smartPingAndConnect()
             }
