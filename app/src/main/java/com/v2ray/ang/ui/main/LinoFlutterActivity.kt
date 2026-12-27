@@ -253,7 +253,7 @@ class LinoFlutterActivity : FlutterActivity() {
             "testing" to state.isTesting,
             "selectedGuid" to guid,
             "selectedName" to profile?.remarks.orEmpty(),
-            "status" to state.status.toString()
+            "status" to if (state.isRunning) "running" else if (state.isTesting) "testing" else "stopped"
         )
     }
 
