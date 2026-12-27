@@ -131,6 +131,14 @@ class LinoFlutterActivity : FlutterActivity() {
                         qrScannerLauncher.launch(Intent(this, ScannerActivity::class.java))
                     }
                 }
+                "scanQr" -> {
+                    if (pendingQrResult != null) {
+                        result.success(mapOf("ok" to false, "reason" to "qr_scan_already_active"))
+                    } else {
+                        pendingQrResult = result
+                        qrScannerLauncher.launch(Intent(this, ScannerActivity::class.java))
+                    }
+                }
                 "getServers" -> result.success(
                     mapOf(
                         "ok" to true,
