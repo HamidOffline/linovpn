@@ -378,8 +378,8 @@ class LinoFlutterActivity : FlutterActivity() {
 
                 val latest = mainViewModel.uiState.value
                 if (!latest.isRunning || latest.isTesting || manualDisconnectRequested) continue
-                val selectedDelay = mainViewModel.serversForGroup(latest.selectedGroupId).value
-                    .firstOrNull { it.guid == latest.selectedGuid }
+                // Read the persisted test result directly; the UI group cache refreshes just after the test event.
+                val selectedDelay = MmkvManager.decodeServerAffiliationInfo(latest.selectedGuid)
                     ?.testDelayMillis ?: 0L
                 if (selectedDelay <= 0L) mainViewModel.smartPingAndConnect()
             }
