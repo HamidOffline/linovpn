@@ -46,7 +46,7 @@ jobs:
       - name: Generate Flutter module Android host and resolve packages
         run: |
           cd flutter_module
-          flutter create --template=module --project-name=linovpn_flutter --org=com.linovpn --no-pub .
+          flutter create --template=module --project-name=linovpn_flutter --org=com.linovpn --no-pub --overwrite .
           cd ..
           git checkout -- flutter_module/pubspec.yaml flutter_module/lib flutter_module/assets
           mkdir -p flutter_module/assets/fonts
