@@ -67,6 +67,10 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build Flutter UI AARs for native Android host
+        working-directory: flutter_module
+        run: flutter build aar
       - name: Build HEV tunnel native libraries
         working-directory: vendor/upstream-v2rayNG
         run: bash compile-hevtun.sh
