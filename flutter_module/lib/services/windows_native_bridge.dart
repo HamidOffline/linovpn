@@ -189,12 +189,18 @@ class WindowsNativeBridge {
           return testResult;
         case 'smartConnect':
           _manualDisconnect = false;
+          if (_testing) return <String, Object?>{'ok': true, 'state': 'testing_already_running'};
           _testing = true;
-          try {
-            return await _smartConnect();
-          } finally {
+          unawaited(_smartConnect().then((result) {
+            if (result['ok'] != true) {
+              _addLog('Smart connect finished without a reachable server: ${result['reason'] ?? 'unknown'}');
+            }
             _testing = false;
-          }
+          }).catchError((Object error) {
+            _addLog('Smart connect failed: $error');
+            _testing = false;
+          }));
+          return <String, Object?>{'ok': true, 'state': 'smart_test_started'};
         case 'importConfig':
           final raw = arguments['content']?.toString().trim() ?? '';
           final uri = Uri.tryParse(raw);
