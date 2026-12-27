@@ -58,6 +58,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Preview builds install side-by-side with the production app and never
+            // attempt an update signed with an unverified development certificate.
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+        }
         release {
             isMinifyEnabled = false
             val relSigning = signingConfigs.findByName("release")
