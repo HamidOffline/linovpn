@@ -114,6 +114,9 @@ jobs:
           Copy-Item "artifacts/native-webapi/*" $native -Recurse -Force
           Copy-Item "artifacts/native-ui/*" $native -Recurse -Force
           Copy-Item "artifacts/native-supervisor/*" $native -Recurse -Force
+      - name: Smoke test supervised upstream native runtime
+        shell: pwsh
+        run: ./scripts/windows-runtime-smoke.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: linovpn-windows-flutter-upstream-integrated
