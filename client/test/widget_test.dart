@@ -9,3 +9,24 @@ void main() {
     expect(find.text('اتصال هوشمند و امن'), findsOneWidget);
   });
 }
+
+
+import 'package:linovpn_client/screens/home_screen.dart';
+import 'package:flutter/material.dart';
+
+testWidgets('shows measured latency for the selected server', (tester) async {
+  await tester.pumpWidget(MaterialApp(
+    home: HomeScreen(
+      onConnect: () {},
+      onDisconnect: () {},
+      onSmartConnect: () {},
+      connected: false,
+      testing: false,
+      busy: false,
+      serverCount: 3,
+      selectedServer: 'Test node',
+      selectedDelay: 42,
+    ),
+  ));
+  expect(find.text('42 ms'), findsOneWidget);
+});
