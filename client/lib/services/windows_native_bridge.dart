@@ -7,11 +7,14 @@ class WindowsNativeBridge {
   WindowsNativeBridge._();
 
   static final WindowsNativeBridge instance = WindowsNativeBridge._();
-  final HttpClient _http = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+  final HttpClient _http = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 3)
+    ..findProxy = (_) => 'DIRECT';
   final List<String> _recentLogs = <String>[];
   Process? _process;
   String? _baseUrl;
   Directory? _runtimeDirectory;
+  bool _testing = false;
   String? _sessionToken;
   Future<void>? _starting;
 
@@ -37,7 +40,7 @@ class WindowsNativeBridge {
           return <String, Object?>{
             'ok': response['ok'] == true,
             'running': data['coreRunning'] == true,
-            'testing': false,
+            'testing': _testing,
             'selectedGuid': data['currentProfileId']?.toString() ?? '',
             'selectedName': data['currentProfileName']?.toString() ?? '',
             'status': data['runtimeState']?.toString() ?? 'stopped',
@@ -137,9 +140,21 @@ class WindowsNativeBridge {
         case 'disconnect':
           return await _request('POST', '/api/core/stop');
         case 'testAllServers':
-          return await _request('POST', '/api/speedtests', body: <String, Object?>{'action': 'realping'});
+          _testing = true;
+          final testResult = await _request('POST', '/api/speedtests', body: <String, Object?>{'action': 'realping'});
+          if (testResult['ok'] == true) {
+            unawaited(_watchSpeedtest());
+          } else {
+            _testing = false;
+          }
+          return testResult;
         case 'smartConnect':
-          return await _smartConnect();
+          _testing = true;
+          try {
+            return await _smartConnect();
+          } finally {
+            _testing = false;
+          }
         case 'importConfig':
           final raw = arguments['content']?.toString().trim() ?? '';
           final uri = Uri.tryParse(raw);
@@ -165,6 +180,37 @@ class WindowsNativeBridge {
       }
     } catch (error) {
       return <String, Object?>{'ok': false, 'reason': 'native_runtime_error', 'message': error.toString()};
+    }
+  }
+
+  Future<void> _watchSpeedtest() async {
+    final deadline = DateTime.now().add(const Duration(seconds: 60));
+    var lastSignature = '';
+    var stableReads = 0;
+    try {
+      while (DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        final response = await _request('GET', '/api/profiles?subscriptionId=');
+        final profiles = (response['data'] as List? ?? const []).whereType<Map>().toList();
+        final signature = profiles.map((profile) =>
+            (profile['indexId']?.toString() ?? '') + ':' + (profile['delay']?.toString() ?? '0')).join('|');
+        if (signature == lastSignature) {
+          stableReads++;
+        } else {
+          stableReads = 0;
+          lastSignature = signature;
+        }
+        final testable = profiles.where((profile) => profile['canTest'] == true);
+        if (testable.isNotEmpty
+            && testable.every((profile) => (profile['delay'] as num? ?? 0) != 0)
+            && stableReads >= 2) {
+          break;
+        }
+      }
+    } catch (_) {
+      // The status stream will report the native process state independently.
+    } finally {
+      _testing = false;
     }
   }
 
@@ -385,5 +431,6 @@ class WindowsNativeBridge {
     process.kill();
     _process = null;
     _sessionToken = null;
+    _testing = false;
   }
 }
