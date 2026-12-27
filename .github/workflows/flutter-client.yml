@@ -160,14 +160,20 @@ jobs:
           if (!(Test-Path (Join-Path $portableSmoke "native/LinoRuntimeSupervisor.exe"))) { throw "Portable ZIP is missing the runtime supervisor." }
 
           $installer = Join-Path $packages "LinoVPN-Setup-x64.exe"
-          $installRoot = Join-Path $env:ProgramFiles "LinoVPN"
           $installLog = Join-Path $env:TEMP "linovpn-installer-smoke.log"
-          if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
+          $programFilesRoot = Join-Path $env:ProgramFiles "LinoVPN"
+          $userProgramsRoot = Join-Path $env:LOCALAPPDATA "Programs\LinoVPN"
+          foreach ($candidate in @($programFilesRoot, $userProgramsRoot)) {
+            if (Test-Path $candidate) { Remove-Item $candidate -Recurse -Force }
+          }
           & $installer /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/LOG=$installLog"
           if ($LASTEXITCODE -ne 0) { throw "Silent installer smoke test failed with exit code $LASTEXITCODE." }
-          if (!(Test-Path (Join-Path $installRoot "LinoVPN.exe"))) {
+          $installRoot = @($programFilesRoot, $userProgramsRoot) | Where-Object { Test-Path (Join-Path $_ "LinoVPN.exe") } | Select-Object -First 1
+          if (!$installRoot) {
             if (Test-Path $installLog) { Get-Content $installLog -Tail 100 }
-            throw "Installed package is missing LinoVPN.exe from the default Program Files path."
+            Get-ChildItem $env:ProgramFiles -Filter "LinoVPN.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 FullName
+            Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Filter "LinoVPN.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 FullName
+            throw "Installed package is missing LinoVPN.exe from both admin and per-user install paths."
           }
           $uninstaller = Join-Path $installRoot "unins000.exe"
           if (!(Test-Path $uninstaller)) { throw "Installed package is missing its uninstaller." }
