@@ -1,4 +1,4 @@
-import 'package:flutter/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../theme/lino_theme.dart';
 
 class SettingsScreen extends StatelessWidget {
