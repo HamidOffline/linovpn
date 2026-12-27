@@ -122,7 +122,20 @@ class WindowsNativeBridge {
           return <String, Object?>{'ok': true, 'started': started};
         case 'selectServer':
           final id = arguments['guid']?.toString() ?? '';
-          return await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
+          if (id.isEmpty) return <String, Object?>{'ok': false, 'reason': 'profile_id_required'};
+          final status = await _request('GET', '/api/status');
+          if (status['ok'] != true) return status;
+          final wasRunning = (status['data'] as Map? ?? const {})['coreRunning'] == true;
+          final selected = await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
+          if (selected['ok'] != true || !wasRunning) return selected;
+          final restarted = await _request('POST', '/api/core/restart');
+          if (restarted['ok'] == true) return selected;
+          return <String, Object?>{
+            'ok': false,
+            'reason': restarted['reason'] ?? 'core_restart_failed',
+            'message': restarted['message'] ?? 'The selected server was saved, but the running tunnel could not restart.',
+            'selectedGuid': id,
+          };
         case 'connect':
           final status = await _request('GET', '/api/status');
           if (status['ok'] != true) return status;
