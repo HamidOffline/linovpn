@@ -290,7 +290,8 @@ class WindowsNativeBridge {
     try {
       final started = await _request(
         'POST',
-        '/api/profiles/' + Uri.encodeComponent(profileId) + '/latency',
+        '/api/speedtests',
+        body: <String, Object?>{'action': 'realping', 'profileIds': <String>[profileId]},
       );
       if (started['ok'] != true) return;
       _testing = true;
