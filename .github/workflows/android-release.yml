@@ -19,7 +19,7 @@ jobs:
       LINO_KEYSTORE_PASSWORD: ${{ secrets.LINO_KEYSTORE_PASSWORD }}
       LINO_KEY_ALIAS: ${{ secrets.LINO_KEY_ALIAS }}
       LINO_KEY_PASSWORD: ${{ secrets.LINO_KEY_PASSWORD }}
-      LINO_COMPILE_SDK: "36"
+      LINO_COMPILE_SDK: "37"
       LINO_TARGET_SDK: "36"
     steps:
       - name: Checkout pinned native engines
@@ -79,7 +79,7 @@ jobs:
           NDK_VERSION: "30.0.16248370"
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Build Flutter UI AARs
@@ -107,10 +107,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run Play Store release unit tests
-        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 testPlaystoreReleaseUnitTest
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 testPlaystoreReleaseUnitTest
 
       - name: Build signed Android APK and App Bundle
-        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 assemblePlaystoreRelease bundlePlaystoreRelease
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 assemblePlaystoreRelease bundlePlaystoreRelease
 
       - name: Verify APK signatures and produce checksums
         run: |
@@ -125,7 +125,7 @@ jobs:
           fi
           for APK in "${APKS[@]}"; do
             test -s "$APK"
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
           done
           jarsigner -verify -verbose -certs "$AAB" >/dev/null
           sha256sum "${APKS[@]}" "$AAB" > app/build/outputs/LinoVPN-Android-SHA256SUMS.txt
