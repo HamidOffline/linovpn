@@ -37,7 +37,7 @@ class _LinoVpnAppState extends State<LinoVpnApp> {
             ? modes[modeIndex]
             : ThemeMode.dark;
         _palette = (preferences.getInt('lino.palette') ?? 0)
-            .clamp(0, LinoTheme.palettes.length - 1);
+            .clamp(0, LinoTheme.palettes.length - 1).toInt();
         _locale = language == 'en' ? const Locale('en') : const Locale('fa');
       });
     } catch (_) {
@@ -48,7 +48,7 @@ class _LinoVpnAppState extends State<LinoVpnApp> {
   void _changeAppearance(ThemeMode mode, int palette) {
     setState(() {
       _mode = mode;
-      _palette = palette.clamp(0, LinoTheme.palettes.length - 1);
+      _palette = palette.clamp(0, LinoTheme.palettes.length - 1).toInt();
     });
     unawaited(SharedPreferences.getInstance().then((preferences) async {
       await preferences.setInt('lino.themeMode', mode.index);
