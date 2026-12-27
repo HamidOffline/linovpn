@@ -82,13 +82,31 @@ try {
         throw "The authenticated upstream runtime status request failed."
     }
 
+    $sampleVless = "vless://11111111-1111-4111-8111-111111111111@127.0.0.1:443?encryption=none&security=none&type=tcp#LinoVPN-Smoke"
+    $importBody = @{ content = $sampleVless; isSubscription = $false } | ConvertTo-Json -Compress
+    $import = Invoke-RestMethod -Uri "$baseUrl/api/profiles/import" -Method Post -Headers $headers -ContentType "application/json" -Body $importBody -TimeoutSec 10
+    if ($import.success -ne $true -or $import.data.imported -lt 1) {
+        throw "The upstream native API did not import the VLESS smoke profile."
+    }
+
+    $profiles = Invoke-RestMethod -Uri "$baseUrl/api/profiles?subscriptionId=" -Method Get -Headers $headers -TimeoutSec 10
+    $smokeProfile = @($profiles.data) | Where-Object { $_.remarks -eq "LinoVPN-Smoke" } | Select-Object -First 1
+    if ($profiles.success -ne $true -or $null -eq $smokeProfile) {
+        throw "The imported VLESS profile was not returned by the native profile API."
+    }
+
+    $selection = Invoke-RestMethod -Uri "$baseUrl/api/profiles/$($smokeProfile.indexId)/select" -Method Post -Headers $headers -TimeoutSec 10
+    if ($selection.success -ne $true) {
+        throw "The upstream native API could not select the imported smoke profile."
+    }
+
     $process.StandardInput.WriteLine("stop")
     $process.StandardInput.Flush()
     if (-not $process.WaitForExit(15000)) {
         throw "The runtime supervisor did not stop its child process on request."
     }
 
-    Write-Host "PASS: supervised v2rayN WebAPI startup, loopback health, management-key login, authenticated status, and shutdown."
+    Write-Host "PASS: supervised v2rayN WebAPI startup, authenticated status, VLESS import, profile listing, profile selection, and shutdown."
 }
 catch {
     if ($process -and -not $process.HasExited) {
