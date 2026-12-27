@@ -21,6 +21,8 @@ flutter:
   module:
     androidPackage: com.linovpn.linovpn_flutter
   uses-material-design: true
+  assets:
+    - assets/licenses/
   fonts:
     - family: Vazirmatn
       fonts:
