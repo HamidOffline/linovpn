@@ -628,7 +628,6 @@ class WindowsNativeBridge {
 
   void _resetRuntimeState() {
     _autoConnectStarted = false;
-    _manualDisconnect = false;
     _recovering = false;
     _lastCoreRunning = false;
     _lastHealthCheck = null;
