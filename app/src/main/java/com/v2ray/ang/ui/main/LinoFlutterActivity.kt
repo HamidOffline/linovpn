@@ -88,6 +88,10 @@ class LinoFlutterActivity : FlutterActivity() {
         // Reconcile the Flutter dashboard with the daemon, including a tunnel started
         // before this Activity was opened or while the upstream settings screen was active.
         mainViewModel.onAction(MainAction.RefreshServiceState)
+        lifecycleScope.launch {
+            delay(700)
+            manualDisconnectRequested = !mainViewModel.uiState.value.isRunning
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -326,6 +330,7 @@ class LinoFlutterActivity : FlutterActivity() {
                     result.success(mapOf("ok" to true, "state" to "stop_requested"))
                 }
                 "openNativeApp" -> {
+                    manualDisconnectRequested = true
                     startActivity(Intent(this, MainActivity::class.java))
                     result.success(mapOf("ok" to true))
                 }
