@@ -6,6 +6,6 @@ void main() {
     await tester.pumpWidget(const LinoVpnApp());
     expect(find.text('LinoVPN'), findsOneWidget);
     expect(find.text('وضعیت اتصال'), findsOneWidget);
-    expect(find.text('اتصال هوشمند'), findsOneWidget);
+    expect(find.text('اتصال هوشمند و امن'), findsOneWidget);
   });
 }
