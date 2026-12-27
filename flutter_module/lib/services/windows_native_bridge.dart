@@ -118,7 +118,7 @@ class WindowsNativeBridge {
           return <String, Object?>{'ok': true, 'started': started};
         case 'selectServer':
           final id = arguments['guid']?.toString() ?? '';
-          return _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
+          return await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
         case 'connect':
           final status = await _request('GET', '/api/status');
           if (status['ok'] != true) return status;
@@ -132,20 +132,20 @@ class WindowsNativeBridge {
             final selected = await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
             if (selected['ok'] != true) return selected;
           }
-          return _request('POST', '/api/core/start');
+          return await _request('POST', '/api/core/start');
         case 'disconnect':
-          return _request('POST', '/api/core/stop');
+          return await _request('POST', '/api/core/stop');
         case 'testAllServers':
-          return _request('POST', '/api/speedtests', body: <String, Object?>{'action': 'realping'});
+          return await _request('POST', '/api/speedtests', body: <String, Object?>{'action': 'realping'});
         case 'smartConnect':
-          return _smartConnect();
+          return await _smartConnect();
         case 'importConfig':
           final raw = arguments['content']?.toString().trim() ?? '';
           final uri = Uri.tryParse(raw);
           if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty) {
-            return invoke('addSubscription', <String, Object?>{'url': raw});
+            return await invoke('addSubscription', <String, Object?>{'url': raw});
           }
-          return _request('POST', '/api/profiles/import', body: <String, Object?>{
+          return await _request('POST', '/api/profiles/import', body: <String, Object?>{
             'content': raw,
             'isSubscription': false,
           });
