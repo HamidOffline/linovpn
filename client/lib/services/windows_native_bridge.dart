@@ -61,11 +61,21 @@ class WindowsNativeBridge {
           };
         case 'getSubscriptions':
           final response = await _request('GET', '/api/subscriptions');
-          return <String, Object?>{
-            'ok': response['ok'] == true,
-            'subscriptions': response['data'] ?? const [],
-            'reason': response['reason'],
-          };
+          if (response['ok'] != true) return <String, Object?>{'ok': false, 'reason': response['reason']};
+          final profileResponse = await _request('GET', '/api/profiles?subscriptionId=');
+          final profiles = (profileResponse['data'] as List? ?? const []).whereType<Map>().toList();
+          final subscriptions = (response['data'] as List? ?? const []).whereType<Map>().map((item) {
+            final id = item['id']?.toString() ?? '';
+            final count = profiles.where((profile) => profile['subscriptionId']?.toString() == id).length;
+            return <String, Object?>{
+              'id': id,
+              'name': item['remarks'],
+              'url': item['url'],
+              'enabled': item['enabled'],
+              'serverCount': count,
+            };
+          }).toList();
+          return <String, Object?>{'ok': true, 'subscriptions': subscriptions};
         case 'addSubscription':
           final url = arguments['url']?.toString() ?? '';
           final added = await _request('POST', '/api/subscriptions', body: <String, Object?>{
@@ -77,14 +87,21 @@ class WindowsNativeBridge {
           if (added['ok'] != true) return added;
           final item = added['data'] as Map? ?? const {};
           final id = item['id']?.toString() ?? '';
+          var serverCount = 0;
           if (id.isNotEmpty) {
             await _request('POST', '/api/subscriptions/' + Uri.encodeComponent(id) + '/update?useProxy=false');
+            for (var attempt = 0; attempt < 30; attempt++) {
+              await Future<void>.delayed(const Duration(seconds: 1));
+              final profiles = await _request('GET', '/api/profiles?subscriptionId=' + Uri.encodeQueryComponent(id));
+              serverCount = (profiles['data'] as List? ?? const []).length;
+              if (serverCount > 0) break;
+            }
           }
           return <String, Object?>{
             'ok': true,
             'subscriptionId': id,
-            'serverCount': 0,
-            'message': 'اشتراک به موتور بومی اضافه شد؛ دریافت سرورها در حال انجام است.',
+            'serverCount': serverCount,
+            'message': serverCount > 0 ? 'اشتراک دریافت و پردازش شد.' : 'اشتراک ذخیره شد؛ هنوز سروری از آن دریافت نشده است.',
           };
         case 'refreshSubscriptions':
           final response = await _request('GET', '/api/subscriptions');
@@ -101,7 +118,7 @@ class WindowsNativeBridge {
           return <String, Object?>{'ok': true, 'started': started};
         case 'selectServer':
           final id = arguments['guid']?.toString() ?? '';
-          return _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
+          return await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
         case 'connect':
           final status = await _request('GET', '/api/status');
           if (status['ok'] != true) return status;
@@ -115,20 +132,20 @@ class WindowsNativeBridge {
             final selected = await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
             if (selected['ok'] != true) return selected;
           }
-          return _request('POST', '/api/core/start');
+          return await _request('POST', '/api/core/start');
         case 'disconnect':
-          return _request('POST', '/api/core/stop');
+          return await _request('POST', '/api/core/stop');
         case 'testAllServers':
-          return _request('POST', '/api/speedtests', body: <String, Object?>{'action': 'realping'});
+          return await _request('POST', '/api/speedtests', body: <String, Object?>{'action': 'realping'});
         case 'smartConnect':
-          return _smartConnect();
+          return await _smartConnect();
         case 'importConfig':
           final raw = arguments['content']?.toString().trim() ?? '';
           final uri = Uri.tryParse(raw);
           if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty) {
-            return invoke('addSubscription', <String, Object?>{'url': raw});
+            return await invoke('addSubscription', <String, Object?>{'url': raw});
           }
-          return _request('POST', '/api/profiles/import', body: <String, Object?>{
+          return await _request('POST', '/api/profiles/import', body: <String, Object?>{
             'content': raw,
             'isSubscription': false,
           });
@@ -277,6 +294,11 @@ class WindowsNativeBridge {
       process.kill();
       _process = null;
       throw StateError('v2rayN.WebAPI local authentication failed.');
+    }
+    final runtimeStatus = await _request('GET', '/api/status');
+    final statusData = runtimeStatus['data'] as Map? ?? const {};
+    if (runtimeStatus['ok'] == true && statusData['xrayAvailable'] != true) {
+      await _request('POST', '/api/core/xray/update?useProxy=false');
     }
   }
 
