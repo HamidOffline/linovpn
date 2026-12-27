@@ -20,6 +20,7 @@ on:
       - "vendor/upstream-v2rayN/**"
       - "native/windows/**"
       - "scripts/windows-runtime-smoke.ps1"
+      - "installer/**"
       - ".gitmodules"
       - ".github/workflows/flutter-client.yml"
   workflow_dispatch:
