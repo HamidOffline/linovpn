@@ -294,7 +294,18 @@ class MainViewModelServersChangedTest {
         val source = FakeSource()
         source.serverGuids = listOf("a", "b", "c")
         val owner = ViewModelStore()
-        val viewModel = ViewModelProvider(owner, MainViewModel.Factory(mock<Application>(), source))[MainViewModel::class.java]
+        val viewModel = ViewModelProvider(
+            owner,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                    if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
+                        return MainViewModel(mock<Application>(), source, SavedStateHandle()) as T
+                    }
+                    throw IllegalArgumentException("Unknown ViewModel class")
+                }
+            },
+        )[MainViewModel::class.java]
         viewModel.awaitServers("a", "b", "c")
         source.hold(0)
 
