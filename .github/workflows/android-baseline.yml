@@ -78,7 +78,7 @@ jobs:
           NDK_VERSION: "30.0.16248370"
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Build Flutter UI AARs for native Android host
@@ -104,13 +104,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run existing Android unit tests
-        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 testPlaystoreDebugUnitTest
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 testPlaystoreDebugUnitTest
 
       - name: Assemble Play Store debug APK
-        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 assemblePlaystoreDebug
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 assemblePlaystoreDebug
 
       - name: Assemble F-Droid debug APK
-        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 assembleFdroidDebug
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 assembleFdroidDebug
 
       - name: Upload debug APKs
         if: success()
