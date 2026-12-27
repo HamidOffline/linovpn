@@ -61,7 +61,11 @@ android {
         release {
             isMinifyEnabled = false
             val relSigning = signingConfigs.findByName("release")
-            signingConfig = if (relSigning?.storeFile != null) relSigning else signingConfigs.getByName("debug")
+            // Never ship a release build signed with the debug key. CI may build unsigned
+            // release artifacts for verification, but distribution requires the owner key.
+            if (relSigning?.storeFile != null) {
+                signingConfig = relSigning
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
