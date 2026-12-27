@@ -189,8 +189,12 @@ class LinoFlutterActivity : FlutterActivity() {
                                     val update = AngConfigManager.updateConfigViaSub(SubscriptionCache(id, item))
                                     Triple(id, update.configCount, update.failureCount)
                                 }
-                                mainViewModel.onAction(MainAction.RefreshGroups)
                                 mainViewModel.subscriptionIdChanged(response.first)
+                                mainViewModel.setupGroupTab(forceRefresh = true).join()
+                                if (response.second > 0) {
+                                    manualDisconnectRequested = false
+                                    mainViewModel.smartPingAndConnect()
+                                }
                                 result.success(
                                     mapOf(
                                         "ok" to true,
@@ -219,7 +223,10 @@ class LinoFlutterActivity : FlutterActivity() {
                                 }
                                 updated to failed
                             }
-                            mainViewModel.onAction(MainAction.RefreshGroups)
+                            mainViewModel.setupGroupTab(forceRefresh = true).join()
+                            if (summary.first > 0 && !manualDisconnectRequested) {
+                                mainViewModel.smartPingAndConnect()
+                            }
                             result.success(mapOf("ok" to true, "serverCount" to summary.first, "failedItems" to summary.second))
                         } catch (error: Exception) {
                             result.error("SUBSCRIPTION_REFRESH_FAILED", error.message, null)
@@ -255,9 +262,13 @@ class LinoFlutterActivity : FlutterActivity() {
                                         Triple("", profiles + subscriptions, 0)
                                     }
                                 }
-                                mainViewModel.onAction(MainAction.RefreshGroups)
                                 if (imported.first.isNotEmpty()) {
                                     mainViewModel.subscriptionIdChanged(imported.first)
+                                }
+                                mainViewModel.setupGroupTab(forceRefresh = true).join()
+                                if (imported.second > 0) {
+                                    manualDisconnectRequested = false
+                                    mainViewModel.smartPingAndConnect()
                                 }
                                 result.success(
                                     mapOf(
