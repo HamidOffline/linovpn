@@ -1,12 +1,29 @@
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onConnect});
+  const HomeScreen({
+    super.key,
+    required this.onConnect,
+    required this.onDisconnect,
+    required this.onSmartConnect,
+    required this.connected,
+    required this.busy,
+    required this.serverCount,
+    required this.selectedServer,
+  });
+
   final VoidCallback onConnect;
+  final VoidCallback onDisconnect;
+  final VoidCallback onSmartConnect;
+  final bool connected;
+  final bool busy;
+  final int serverCount;
+  final String selectedServer;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
       children: [
@@ -16,10 +33,10 @@ class HomeScreen extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: .15),
+                color: accent.withValues(alpha: .15),
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(Icons.bolt_rounded, color: theme.colorScheme.primary, size: 28),
+              child: Icon(Icons.bolt_rounded, color: accent, size: 28),
             ),
             const SizedBox(width: 12),
             const Column(
@@ -41,54 +58,78 @@ class HomeScreen extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: [theme.colorScheme.primary.withValues(alpha: .28), theme.colorScheme.surfaceContainerHighest],
+              colors: [accent.withValues(alpha: .28), theme.colorScheme.surfaceContainerHighest],
             ),
-            border: Border.all(color: theme.colorScheme.primary.withValues(alpha: .2)),
+            border: Border.all(color: accent.withValues(alpha: .2)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 10, height: 10,
-                    decoration: const BoxDecoration(color: Color(0xFFE5A94F), shape: BoxShape.circle),
+              Row(children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: connected ? const Color(0xFF39C98A) : const Color(0xFFE5A94F),
+                    shape: BoxShape.circle,
                   ),
-                  const SizedBox(width: 8),
-                  Text('وضعیت اتصال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  const Spacer(),
-                  const Text('آماده‌به‌کار', style: TextStyle(color: Colors.orange, fontWeight: FontWeight.w700)),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                Text('وضعیت اتصال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                const Spacer(),
+                Text(connected ? 'متصل' : 'قطع', style: TextStyle(
+                  color: connected ? const Color(0xFF39C98A) : Colors.orange,
+                  fontWeight: FontWeight.w700,
+                )),
+              ]),
               const SizedBox(height: 24),
               Center(
                 child: Container(
-                  width: 154, height: 154,
+                  width: 154,
+                  height: 154,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: theme.colorScheme.primary.withValues(alpha: .35), width: 1.5),
-                    boxShadow: [BoxShadow(color: theme.colorScheme.primary.withValues(alpha: .12), blurRadius: 35, spreadRadius: 8)],
+                    border: Border.all(color: accent.withValues(alpha: .35), width: 1.5),
+                    boxShadow: [BoxShadow(color: accent.withValues(alpha: .12), blurRadius: 35, spreadRadius: 8)],
                   ),
                   child: Center(
                     child: Container(
-                      width: 120, height: 120,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: theme.colorScheme.primary),
-                      child: const Icon(Icons.power_settings_new_rounded, color: Colors.black87, size: 54),
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
+                      child: Icon(connected ? Icons.shield_rounded : Icons.power_settings_new_rounded,
+                        color: Colors.black87, size: 54),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 22),
-              const Center(child: Text('هنوز متصل نیستید', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+              Center(child: Text(
+                connected ? 'اتصال برقرار است' : 'هنوز متصل نیستید',
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+              )),
               const SizedBox(height: 6),
-              const Center(child: Text('پس از اتصال موتور بومی، اتصال خودکار فعال می‌شود.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12))),
+              Center(child: Text(
+                selectedServer.isEmpty ? 'یک سرور انتخاب کنید یا اتصال هوشمند را بزنید.' : selectedServer,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              )),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: onConnect,
-                  icon: const Icon(Icons.bolt_rounded),
-                  label: const Text('اتصال هوشمند'),
+                  onPressed: busy ? null : (connected ? onDisconnect : onConnect),
+                  icon: Icon(connected ? Icons.power_settings_new_rounded : Icons.bolt_rounded),
+                  label: Text(busy ? 'در حال اجرا…' : (connected ? 'قطع اتصال' : 'اتصال')),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: busy ? null : onSmartConnect,
+                  icon: const Icon(Icons.auto_awesome_rounded),
+                  label: const Text('پیدا کردن و اتصال به بهترین سرور'),
                 ),
               ),
             ],
@@ -97,21 +138,11 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 22),
         const Text('نمای کلی', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
-        const Row(
-          children: [
-            Expanded(child: _MetricCard(icon: Icons.dns_rounded, title: 'سرورها', value: '—', subtitle: 'در انتظار موتور')),
-            SizedBox(width: 12),
-            Expanded(child: _MetricCard(icon: Icons.speed_rounded, title: 'تأخیر', value: '—', subtitle: 'هنوز اندازه‌گیری نشده')),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const Row(
-          children: [
-            Expanded(child: _MetricCard(icon: Icons.download_rounded, title: 'دریافت', value: '0 B', subtitle: 'این نشست')),
-            SizedBox(width: 12),
-            Expanded(child: _MetricCard(icon: Icons.upload_rounded, title: 'ارسال', value: '0 B', subtitle: 'این نشست')),
-          ],
-        ),
+        Row(children: [
+          Expanded(child: _MetricCard(icon: Icons.dns_rounded, title: 'سرورها', value: serverCount.toString(), subtitle: 'پروفایل‌های واردشده')),
+          const SizedBox(width: 12),
+          const Expanded(child: _MetricCard(icon: Icons.speed_rounded, title: 'تأخیر', value: '—', subtitle: 'از تست موتور')),
+        ]),
       ],
     );
   }
