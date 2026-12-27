@@ -1120,6 +1120,12 @@ class MainViewModel(
         dataSource.testCurrentServerRealPing(requestId)
     }
 
+    /** Cancels both the active ping batch and its deferred automatic connection. */
+    fun cancelSmartConnect() {
+        pendingAutoConnect = false
+        cancelAllPing()
+    }
+
     fun smartPingAndConnect() {
         val servers = currentServers()
         if (servers.isEmpty()) {
