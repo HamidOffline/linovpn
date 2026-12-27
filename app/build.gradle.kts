@@ -16,6 +16,7 @@ val keystoreProps = Properties().apply {
 
 android {
 // LinoVPN Android host: upstream Kotlin engine retained; Flutter preview builds separately.
+// Preview identity is isolated from the installed production package.
     namespace = "com.v2ray.ang"
     compileSdk = 37
 
