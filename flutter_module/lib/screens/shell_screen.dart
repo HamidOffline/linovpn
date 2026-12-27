@@ -53,6 +53,7 @@ class _ShellScreenState extends State<ShellScreen> {
   @override
   void dispose() {
     _statusSubscription?.cancel();
+    unawaited(PlatformBridge.shutdown());
     super.dispose();
   }
 
