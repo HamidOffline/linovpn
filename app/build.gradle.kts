@@ -18,6 +18,7 @@ android {
 // LinoVPN Android host: upstream Kotlin engine retained; Flutter preview builds separately.
 // Preview identity is isolated from the installed production package.
 // This branch intentionally never uses production signing credentials.
+// API 36 is used in CI until the API 37 platform package is published.
     namespace = "com.v2ray.ang"
     compileSdk = providers.gradleProperty("LINO_COMPILE_SDK").orNull?.toInt() ?: 37
 
