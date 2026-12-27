@@ -1,9 +1,12 @@
 import 'dart:io' as io;
+
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
-import '../services/qr_image_decoder.dart';
-import '../services/platform_bridge.dart';
 import 'package:flutter/services.dart';
+
+import '../lino_strings.dart';
+import '../services/platform_bridge.dart';
+import '../services/qr_image_decoder.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({
@@ -34,12 +37,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _add() async {
+    final strings = LinoStrings.of(context);
     final value = _controller.text.trim();
     final uri = Uri.tryParse(value);
     if (uri == null || !{'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لینک معتبر HTTP یا HTTPS وارد کنید.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings.validUrl)));
       return;
     }
     setState(() => _busy = true);
@@ -50,9 +52,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _pickConfigFile() async {
-    const group = XTypeGroup(
+    final strings = LinoStrings.of(context);
+    final group = XTypeGroup(
       label: 'VPN configuration',
-      extensions: <String>['txt', 'json', 'conf', 'yaml', 'yml'],
+      extensions: const <String>['txt', 'json', 'conf', 'yaml', 'yml'],
     );
     final file = await openFile(acceptedTypeGroups: <XTypeGroup>[group]);
     if (file == null) return;
@@ -60,20 +63,21 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       final content = await file.readAsString();
       if (content.trim().isEmpty) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('فایل انتخاب‌شده خالی است.')),
+          SnackBar(content: Text(strings.emptyFile)),
         );
         return;
       }
       await widget.onImport(content);
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('خواندن فایل انجام نشد: $error')),
+        SnackBar(content: Text(strings.fileError(error))),
       );
     }
   }
 
   Future<void> _scanQr() async {
     if (!io.Platform.isAndroid || _busy) return;
+    final strings = LinoStrings.of(context);
     setState(() => _busy = true);
     try {
       final result = await PlatformBridge.scanQr();
@@ -82,12 +86,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         if (content.isNotEmpty) await widget.onImport(content);
       } else if (result['reason'] != 'qr_scan_cancelled' && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['message']?.toString() ?? 'اسکن QR انجام نشد.')),
+          SnackBar(content: Text(result['message']?.toString() ?? strings.qrScanFailed)),
         );
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('اسکن QR انجام نشد: $error')),
+        SnackBar(content: Text(strings.qrError(error))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -96,11 +100,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
 
   Future<void> _pickQrImage() async {
     if (_busy) return;
+    final strings = LinoStrings.of(context);
     setState(() => _busy = true);
     try {
-      const group = XTypeGroup(
+      final group = XTypeGroup(
         label: 'QR image',
-        extensions: <String>['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'],
+        extensions: const <String>['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'],
       );
       final file = await openFile(acceptedTypeGroups: <XTypeGroup>[group]);
       if (file == null) return;
@@ -108,14 +113,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       final content = await decodeQrImage(bytes);
       if (content == null || content.trim().isEmpty) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('کد QR معتبری در تصویر پیدا نشد.')),
+          SnackBar(content: Text(strings.qrNotFound)),
         );
         return;
       }
       await widget.onImport(content);
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('خواندن تصویر QR انجام نشد: $error')),
+        SnackBar(content: Text(strings.qrError(error))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -123,11 +128,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _pasteImport() async {
+    final strings = LinoStrings.of(context);
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
     if (text.isEmpty) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('متنی در کلیپ‌بورد پیدا نشد.')),
+        SnackBar(content: Text(strings.emptyClipboard)),
       );
       return;
     }
@@ -135,73 +141,76 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(22),
-    children: [
-      Row(children: [
-        const Expanded(child: Text('اشتراک‌ها', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900))),
-        IconButton(onPressed: _busy ? null : widget.onRefresh, tooltip: 'به‌روزرسانی همه', icon: const Icon(Icons.sync_rounded)),
-      ]),
-      const SizedBox(height: 6),
-      const Text('افزودن و همگام‌سازی مستقیم با مدیریت اشتراک موتور اصلی', style: TextStyle(color: Colors.grey)),
-      const SizedBox(height: 22),
-      TextField(
-        controller: _controller,
-        keyboardType: TextInputType.url,
-        textDirection: TextDirection.ltr,
-        decoration: const InputDecoration(prefixIcon: Icon(Icons.link_rounded), hintText: 'https://example.com/subscription'),
-        onSubmitted: (_) => _add(),
-      ),
-      const SizedBox(height: 12),
-      FilledButton.icon(
-        onPressed: _busy ? null : _add,
-        icon: const Icon(Icons.add_link_rounded),
-        label: Text(_busy ? 'در حال دریافت…' : 'افزودن و دریافت سرورها'),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : _pasteImport,
-        icon: const Icon(Icons.content_paste_go_rounded),
-        label: const Text('وارد کردن از کلیپ‌بورد'),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : _pickConfigFile,
-        icon: const Icon(Icons.folder_open_rounded),
-        label: const Text('انتخاب فایل کانفیگ'),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : _pickQrImage,
-        icon: const Icon(Icons.image_search_rounded),
-        label: const Text('وارد کردن QR از تصویر'),
-      ),
-      if (io.Platform.isAndroid) ...[
+  Widget build(BuildContext context) {
+    final strings = LinoStrings.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(22),
+      children: [
+        Row(children: [
+          Expanded(child: Text(strings.subscriptions, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900))),
+          IconButton(onPressed: _busy ? null : widget.onRefresh, tooltip: strings.refreshAll, icon: const Icon(Icons.sync_rounded)),
+        ]),
+        const SizedBox(height: 6),
+        Text(strings.subscriptionDescription, style: const TextStyle(color: Colors.grey)),
+        const SizedBox(height: 22),
+        TextField(
+          controller: _controller,
+          keyboardType: TextInputType.url,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.link_rounded), hintText: strings.subscriptionUrlHint),
+          onSubmitted: (_) => _add(),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _busy ? null : _add,
+          icon: const Icon(Icons.add_link_rounded),
+          label: Text(_busy ? strings.fetching : strings.addAndFetch),
+        ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: _busy ? null : _scanQr,
-          icon: const Icon(Icons.qr_code_scanner_rounded),
-          label: const Text('اسکن QR با دوربین'),
+          onPressed: _busy ? null : _pasteImport,
+          icon: const Icon(Icons.content_paste_go_rounded),
+          label: Text(strings.importClipboard),
         ),
-      ],
-      const SizedBox(height: 22),
-      for (final item in widget.subscriptions)
-        Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            leading: const Icon(Icons.link_rounded),
-            title: Text(item['name']?.toString().isNotEmpty == true
-                ? item['name'].toString() : 'اشتراک'),
-            subtitle: Text(item['url']?.toString() ?? '', textDirection: TextDirection.ltr,
-              maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text((item['serverCount'] ?? 0).toString() + ' سرور'),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _pickConfigFile,
+          icon: const Icon(Icons.folder_open_rounded),
+          label: Text(strings.chooseConfigFile),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _pickQrImage,
+          icon: const Icon(Icons.image_search_rounded),
+          label: Text(strings.importQrImage),
+        ),
+        if (io.Platform.isAndroid) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _scanQr,
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: Text(strings.scanQrCamera),
           ),
-        ),
-      if (widget.subscriptions.isEmpty)
-        const Card(child: Padding(
-          padding: EdgeInsets.all(22),
-          child: Center(child: Text('هنوز اشتراکی اضافه نشده', style: TextStyle(color: Colors.grey))),
-        )),
-    ],
-  );
+        ],
+        const SizedBox(height: 22),
+        for (final item in widget.subscriptions)
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              leading: const Icon(Icons.link_rounded),
+              title: Text(item['name']?.toString().isNotEmpty == true
+                  ? item['name'].toString() : strings.subscriptionName),
+              subtitle: Text(item['url']?.toString() ?? '', textDirection: TextDirection.ltr,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: Text(strings.serverCountForSubscription((item['serverCount'] as num?)?.toInt() ?? 0)),
+            ),
+          ),
+        if (widget.subscriptions.isEmpty)
+          Card(child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Center(child: Text(strings.noSubscriptions, style: const TextStyle(color: Colors.grey))),
+          )),
+      ],
+    );
+  }
 }
