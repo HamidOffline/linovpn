@@ -199,11 +199,7 @@ dependencies {
     releaseImplementation("com.linovpn.linovpn_flutter:flutter_release:1.0")
 
     // Embedded Flutter experience; the v2rayNG engine remains the native Android authority.
-    // Core Libraries
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
-
-    // Flutter shell is embedded; native v2rayNG remains the Android engine.
-    implementation(project(":flutter"))
 
     // AndroidX Core Libraries
     implementation(libs.androidx.core.ktx)
