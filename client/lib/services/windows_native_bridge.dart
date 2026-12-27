@@ -271,8 +271,9 @@ class WindowsNativeBridge {
     await for (final entity in source.list(followLinks: false)) {
       final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
       if (entity is Directory) {
-        if (preservedDataDirectories.contains(name)) continue;
-        await _syncRuntimeFiles(entity, Directory(target.path + Platform.pathSeparator + name));
+        final destination = Directory(target.path + Platform.pathSeparator + name);
+        if (preservedDataDirectories.contains(name) && await destination.exists()) continue;
+        await _syncRuntimeFiles(entity, destination);
       } else if (entity is File) {
         await entity.copy(target.path + Platform.pathSeparator + name);
       }
@@ -367,8 +368,28 @@ class WindowsNativeBridge {
     }
     final runtimeStatus = await _request('GET', '/api/status');
     final statusData = runtimeStatus['data'] as Map? ?? const {};
-    if (runtimeStatus['ok'] == true && statusData['xrayAvailable'] != true) {
-      await _request('POST', '/api/core/xray/update?useProxy=false');
+    if (runtimeStatus['ok'] != true) {
+      throw StateError('The upstream runtime did not return an authenticated status response.');
+    }
+    if (statusData['xrayAvailable'] != true) {
+      final update = await _request('POST', '/api/core/xray/update?useProxy=false');
+      if (update['ok'] != true) {
+        throw StateError('The Xray core is missing and its first-run installation could not be started.');
+      }
+      final updateDeadline = DateTime.now().add(const Duration(minutes: 2));
+      var xrayReady = false;
+      while (DateTime.now().isBefore(updateDeadline)) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        final check = await _request('GET', '/api/status');
+        final data = check['data'] as Map? ?? const {};
+        if (check['ok'] == true && data['xrayAvailable'] == true) {
+          xrayReady = true;
+          break;
+        }
+      }
+      if (!xrayReady) {
+        throw TimeoutException('The Xray core did not become available after its first-run installation.');
+      }
     }
   }
 
