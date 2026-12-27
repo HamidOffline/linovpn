@@ -1,7 +1,13 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 
 class PlatformBridge {
   static const _channel = MethodChannel('com.linovpn/platform/v1');
+  static const _events = EventChannel('com.linovpn/events/v1');
+  static Stream<Map<String, Object?>> get events => _events
+      .receiveBroadcastStream()
+      .where((event) => event is Map)
+      .map((event) => Map<String, Object?>.from(event as Map));
 
   static Future<Map<String, Object?>> invoke(
     String method, [
