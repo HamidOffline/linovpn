@@ -8,6 +8,7 @@ on:
       - "client/**"
       - "vendor/upstream-v2rayN/**"
       - "native/windows/**"
+      - "scripts/windows-runtime-smoke.ps1"
       - ".gitmodules"
       - ".github/workflows/flutter-client.yml"
   pull_request:
@@ -16,6 +17,8 @@ on:
     paths:
       - "client/**"
       - "vendor/upstream-v2rayN/**"
+      - "native/windows/**"
+      - "scripts/windows-runtime-smoke.ps1"
       - ".gitmodules"
       - ".github/workflows/flutter-client.yml"
   workflow_dispatch:
