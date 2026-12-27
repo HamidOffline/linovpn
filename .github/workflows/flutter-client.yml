@@ -9,6 +9,7 @@ on:
       - "vendor/upstream-v2rayN/**"
       - "native/windows/**"
       - "scripts/windows-runtime-smoke.ps1"
+      - "installer/**"
       - ".gitmodules"
       - ".github/workflows/flutter-client.yml"
   pull_request:
@@ -126,9 +127,30 @@ jobs:
       - name: Smoke test supervised upstream native runtime
         shell: pwsh
         run: ./scripts/windows-runtime-smoke.ps1
+      - name: Package portable build and Windows installer
+        shell: pwsh
+        run: |
+          $release = (Resolve-Path "client/build/windows/x64/runner/Release").Path
+          $packages = (New-Item -ItemType Directory -Force -Path "artifacts/packages").FullName
+          Compress-Archive -Path "$release/*" -DestinationPath "$packages/LinoVPN-Windows-x64-Portable.zip" -CompressionLevel Optimal
+          choco install innosetup --yes --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { $iscc = "${env:ProgramFiles}\Inno Setup 6\ISCC.exe" }
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler was not installed." }
+          & $iscc "/DSourceDir=$release" "/DOutputDir=$packages" "installer/LinoVPN.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+          Get-ChildItem $packages | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
-          name: linovpn-windows-flutter-upstream-integrated
+          name: linovpn-windows-final-package
+          path: |
+            artifacts/packages/LinoVPN-Windows-x64-Portable.zip
+            artifacts/packages/LinoVPN-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linovpn-windows-runtime-bundle
           path: client/build/windows/x64/runner/Release/**
           if-no-files-found: error
           retention-days: 7
