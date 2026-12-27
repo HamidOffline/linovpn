@@ -48,7 +48,11 @@ jobs:
       - name: Bundle pinned Vazirmatn font
         run: |
           mkdir -p client/assets/fonts
-          curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -o client/assets/fonts/Vazirmatn-Regular.ttf
+          FONT_PATH="client/assets/fonts/Vazirmatn-Regular.ttf"
+          FONT_PRIMARY="https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf"
+          FONT_FALLBACK="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 "$FONT_PRIMARY" -o "$FONT_PATH" || curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 "$FONT_FALLBACK" -o "$FONT_PATH"
+          test -s "$FONT_PATH"
       - name: Resolve packages
         working-directory: client
         run: flutter pub get
