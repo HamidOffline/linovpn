@@ -24,6 +24,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 
 /**
  * Flutter is the primary LinoVPN shell. All proxy parsing, profile storage, testing and
@@ -41,6 +43,10 @@ class LinoFlutterActivity : FlutterActivity() {
     private var pendingQrResult: MethodChannel.Result? = null
     private var statusSink: EventChannel.EventSink? = null
     private var statusJob: Job? = null
+    private var failoverMonitorStarted = false
+    private var manualDisconnectRequested = false
+    private var suppressFailoverUntil = 0L
+    private var failoverJob: Job? = null
 
     private val vpnPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { outcome ->
@@ -74,6 +80,7 @@ class LinoFlutterActivity : FlutterActivity() {
                 requestServiceStart(null)
             }
         }
+        startFailoverMonitor()
     }
 
     override fun onResume() {
@@ -272,7 +279,10 @@ class LinoFlutterActivity : FlutterActivity() {
                         result.success(mapOf("ok" to false, "reason" to "profile_not_found"))
                     } else {
                         mainViewModel.updateSelectedGuid(guid)
-                        if (mainViewModel.uiState.value.isRunning) LauncherManager.restartService(this)
+                        if (mainViewModel.uiState.value.isRunning) {
+                            suppressFailoverUntil = System.currentTimeMillis() + 15_000L
+                            LauncherManager.restartService(this)
+                        }
                         result.success(mapOf("ok" to true, "selectedGuid" to guid))
                     }
                 }
@@ -287,6 +297,7 @@ class LinoFlutterActivity : FlutterActivity() {
                     }
                 }
                 "smartConnect" -> {
+                    manualDisconnectRequested = false
                     lifecycleScope.launch {
                         mainViewModel.awaitInitialProfilePage()
                         mainViewModel.smartPingAndConnect()
@@ -298,6 +309,8 @@ class LinoFlutterActivity : FlutterActivity() {
                     result.success(mapOf("ok" to true, "state" to "real_config_tests_started"))
                 }
                 "disconnect" -> {
+                    manualDisconnectRequested = true
+                    mainViewModel.cancelAllPing()
                     LauncherManager.stopService(this)
                     result.success(mapOf("ok" to true, "state" to "stop_requested"))
                 }
@@ -306,6 +319,58 @@ class LinoFlutterActivity : FlutterActivity() {
                     result.success(mapOf("ok" to true))
                 }
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun startFailoverMonitor() {
+        if (failoverMonitorStarted) return
+        failoverMonitorStarted = true
+
+        lifecycleScope.launch {
+            var previousRunning: Boolean? = null
+            mainViewModel.uiState.collect { state ->
+                val wasRunning = previousRunning
+                previousRunning = state.isRunning
+                if (wasRunning == true && !state.isRunning && !manualDisconnectRequested) {
+                    failoverJob?.cancel()
+                    val waitMs = (suppressFailoverUntil - System.currentTimeMillis())
+                        .coerceAtLeast(2_000L)
+                    failoverJob = launch {
+                        delay(waitMs)
+                        val latest = mainViewModel.uiState.value
+                        if (!latest.isRunning && !latest.isTesting && !manualDisconnectRequested) {
+                            mainViewModel.smartPingAndConnect()
+                        }
+                    }
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            while (true) {
+                delay(45_000L)
+                val state = mainViewModel.uiState.value
+                if (!state.isRunning || state.isTesting || manualDisconnectRequested) continue
+
+                mainViewModel.testCurrentServerRealPing()
+                val completed = withTimeoutOrNull(20_000L) {
+                    mainViewModel.uiState.first { !it.isTesting }
+                    true
+                } ?: false
+
+                if (!completed) {
+                    mainViewModel.cancelAllPing()
+                    if (!manualDisconnectRequested) mainViewModel.smartPingAndConnect()
+                    continue
+                }
+
+                val latest = mainViewModel.uiState.value
+                if (!latest.isRunning || latest.isTesting || manualDisconnectRequested) continue
+                val selectedDelay = mainViewModel.serversForGroup(latest.selectedGroupId).value
+                    .firstOrNull { it.guid == latest.selectedGuid }
+                    ?.testDelayMillis ?: 0L
+                if (selectedDelay <= 0L) mainViewModel.smartPingAndConnect()
             }
         }
     }
@@ -325,6 +390,7 @@ class LinoFlutterActivity : FlutterActivity() {
     }
 
     private fun requestServiceStart(result: MethodChannel.Result?) {
+        manualDisconnectRequested = false
         if (SettingsManager.isVpnMode()) {
             val permissionIntent = VpnService.prepare(this)
             if (permissionIntent != null) {
