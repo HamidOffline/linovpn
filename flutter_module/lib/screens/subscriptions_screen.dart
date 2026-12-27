@@ -1,7 +1,6 @@
 import 'dart:io' as io;
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
-import '../services/platform_bridge.dart';
 import 'package:flutter/services.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
@@ -73,28 +72,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
   }
 
-  Future<void> _scanQr() async {
-    if (!io.Platform.isAndroid || _busy) return;
-    setState(() => _busy = true);
-    try {
-      final result = await PlatformBridge.scanQr();
-      if (result['ok'] == true) {
-        final content = result['content']?.toString() ?? '';
-        if (content.isNotEmpty) await widget.onImport(content);
-      } else if (result['reason'] != 'qr_scan_cancelled' && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['message']?.toString() ?? 'اسکن QR انجام نشد.')),
-        );
-      }
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('اسکن QR انجام نشد: $error')),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _pasteImport() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
@@ -143,16 +120,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         icon: const Icon(Icons.folder_open_rounded),
         label: const Text('انتخاب فایل کانفیگ'),
       ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : widget.onScanQr,
-        icon: const Icon(Icons.qr_code_scanner_rounded),
-        label: const Text('اسکن QR کد'),
-      ),
       if (io.Platform.isAndroid) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: _busy ? null : _scanQr,
+          onPressed: _busy ? null : widget.onScanQr,
           icon: const Icon(Icons.qr_code_scanner_rounded),
           label: const Text('اسکن QR یا انتخاب تصویر آن'),
         ),
