@@ -129,6 +129,7 @@ class _ShellScreenState extends State<ShellScreen> {
     if (_busy) return;
     final scanned = await PlatformBridge.scanQr();
     if (!mounted) return;
+    if (scanned['reason'] == 'qr_scan_cancelled') return;
     final content = scanned['content']?.toString().trim() ?? '';
     if (scanned['ok'] != true || content.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
