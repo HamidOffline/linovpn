@@ -20,7 +20,7 @@ jobs:
       LINO_KEY_ALIAS: ${{ secrets.LINO_KEY_ALIAS }}
       LINO_KEY_PASSWORD: ${{ secrets.LINO_KEY_PASSWORD }}
       LINO_COMPILE_SDK: "36"
-      LINO_TARGET_SDK: "37"
+      LINO_TARGET_SDK: "36"
     steps:
       - name: Checkout pinned native engines
         uses: actions/checkout@v4
