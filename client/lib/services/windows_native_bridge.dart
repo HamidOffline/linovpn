@@ -1,0 +1,344 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+class WindowsNativeBridge {
+  WindowsNativeBridge._();
+
+  static final WindowsNativeBridge instance = WindowsNativeBridge._();
+  final HttpClient _http = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+  final List<String> _recentLogs = <String>[];
+  Process? _process;
+  String? _baseUrl;
+  String? _sessionToken;
+  Future<void>? _starting;
+
+  Future<Map<String, Object?>> invoke(
+    String method, [
+    Map<String, Object?> arguments = const {},
+  ]) async {
+    try {
+      await _ensureStarted();
+      switch (method) {
+        case 'getCapabilities':
+          final status = await _request('GET', '/api/status');
+          return <String, Object?>{
+            'ok': status['ok'] == true,
+            'platform': 'windows',
+            'nativeEngine': 'v2rayN ServiceLib WebAPI',
+            'capabilities': (status['data'] as Map?)?['capabilities'],
+            'reason': status['reason'],
+          };
+        case 'getStatus':
+          final response = await _request('GET', '/api/status');
+          final data = response['data'] as Map? ?? const {};
+          return <String, Object?>{
+            'ok': response['ok'] == true,
+            'running': data['coreRunning'] == true,
+            'testing': false,
+            'selectedGuid': data['currentProfileId']?.toString() ?? '',
+            'selectedName': data['currentProfileName']?.toString() ?? '',
+            'status': data['runtimeState']?.toString() ?? 'stopped',
+            'traffic': data['traffic'],
+            'reason': response['reason'],
+            'message': response['message'],
+          };
+        case 'getServers':
+          final response = await _request('GET', '/api/profiles?subscriptionId=');
+          final profiles = response['data'] as List? ?? const [];
+          return <String, Object?>{
+            'ok': response['ok'] == true,
+            'servers': profiles.whereType<Map>().map((profile) => <String, Object?>{
+              'guid': profile['indexId'],
+              'name': profile['remarks'],
+              'type': profile['protocol'],
+              'server': profile['address'],
+              'port': profile['port'],
+              'delay': profile['delay'],
+            }).toList(),
+            'reason': response['reason'],
+          };
+        case 'getSubscriptions':
+          final response = await _request('GET', '/api/subscriptions');
+          return <String, Object?>{
+            'ok': response['ok'] == true,
+            'subscriptions': response['data'] ?? const [],
+            'reason': response['reason'],
+          };
+        case 'addSubscription':
+          final url = arguments['url']?.toString() ?? '';
+          final added = await _request('POST', '/api/subscriptions', body: <String, Object?>{
+            'remarks': 'LinoVPN',
+            'url': url,
+            'enabled': true,
+            'autoUpdateInterval': 60,
+          });
+          if (added['ok'] != true) return added;
+          final item = added['data'] as Map? ?? const {};
+          final id = item['id']?.toString() ?? '';
+          if (id.isNotEmpty) {
+            await _request('POST', '/api/subscriptions/' + Uri.encodeComponent(id) + '/update?useProxy=false');
+          }
+          return <String, Object?>{
+            'ok': true,
+            'subscriptionId': id,
+            'serverCount': 0,
+            'message': 'اشتراک به موتور بومی اضافه شد؛ دریافت سرورها در حال انجام است.',
+          };
+        case 'refreshSubscriptions':
+          final response = await _request('GET', '/api/subscriptions');
+          if (response['ok'] != true) return response;
+          final subscriptions = response['data'] as List? ?? const [];
+          var started = 0;
+          for (final item in subscriptions.whereType<Map>()) {
+            if (item['enabled'] != true) continue;
+            final id = item['id']?.toString() ?? '';
+            if (id.isEmpty) continue;
+            final update = await _request('POST', '/api/subscriptions/' + Uri.encodeComponent(id) + '/update?useProxy=false');
+            if (update['ok'] == true) started++;
+          }
+          return <String, Object?>{'ok': true, 'started': started};
+        case 'selectServer':
+          final id = arguments['guid']?.toString() ?? '';
+          return _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
+        case 'connect':
+          final status = await _request('GET', '/api/status');
+          if (status['ok'] != true) return status;
+          final data = status['data'] as Map? ?? const {};
+          if ((data['currentProfileId']?.toString() ?? '').isEmpty) {
+            final profiles = await _request('GET', '/api/profiles?subscriptionId=');
+            final items = profiles['data'] as List? ?? const [];
+            if (items.isEmpty) return <String, Object?>{'ok': false, 'reason': 'no_profiles'};
+            final first = items.first as Map;
+            final id = first['indexId']?.toString() ?? '';
+            final selected = await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
+            if (selected['ok'] != true) return selected;
+          }
+          return _request('POST', '/api/core/start');
+        case 'disconnect':
+          return _request('POST', '/api/core/stop');
+        case 'testAllServers':
+          return _request('POST', '/api/speedtests', body: <String, Object?>{'action': 'realping'});
+        case 'smartConnect':
+          return _smartConnect();
+        case 'importConfig':
+          final raw = arguments['content']?.toString().trim() ?? '';
+          final uri = Uri.tryParse(raw);
+          if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty) {
+            return invoke('addSubscription', <String, Object?>{'url': raw});
+          }
+          return _request('POST', '/api/profiles/import', body: <String, Object?>{
+            'content': raw,
+            'isSubscription': false,
+          });
+        case 'openNativeApp':
+          final exe = File(Directory(File(Platform.resolvedExecutable).parent.path)
+              .uri.resolve('native/v2rayN.exe').toFilePath());
+          if (!await exe.exists()) {
+            return <String, Object?>{'ok': false, 'reason': 'native_advanced_ui_not_packaged'};
+          }
+          await Process.start(exe.path, const <String>[], workingDirectory: exe.parent.path);
+          return <String, Object?>{'ok': true};
+        default:
+          return <String, Object?>{'ok': false, 'reason': 'unsupported_method'};
+      }
+    } catch (error) {
+      return <String, Object?>{'ok': false, 'reason': 'native_runtime_error', 'message': error.toString()};
+    }
+  }
+
+  Future<Map<String, Object?>> _smartConnect() async {
+    final started = await _request('POST', '/api/speedtests',
+        body: <String, Object?>{'action': 'realping'});
+    if (started['ok'] != true) return started;
+
+    List<Map> profiles = <Map>[];
+    var lastSignature = '';
+    var stableReads = 0;
+    for (var attempt = 0; attempt < 60; attempt++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      final response = await _request('GET', '/api/profiles?subscriptionId=');
+      profiles = (response['data'] as List? ?? const []).whereType<Map>().toList();
+      final signature = profiles.map((profile) =>
+          (profile['indexId']?.toString() ?? '') + ':' + (profile['delay']?.toString() ?? '0')).join('|');
+      if (signature == lastSignature) {
+        stableReads++;
+      } else {
+        stableReads = 0;
+        lastSignature = signature;
+      }
+      final testable = profiles.where((profile) => profile['canTest'] == true).toList();
+      if (testable.isNotEmpty && testable.every((profile) => (profile['delay'] as num? ?? 0) != 0) && stableReads >= 2) {
+        break;
+      }
+    }
+
+    final working = profiles.where((profile) => (profile['delay'] as num? ?? 0) > 0).toList()
+      ..sort((a, b) => (a['delay'] as num).compareTo(b['delay'] as num));
+    if (working.isEmpty) {
+      return <String, Object?>{'ok': false, 'reason': 'no_reachable_profile'};
+    }
+    final bestId = working.first['indexId']?.toString() ?? '';
+    final selected = await _request('POST', '/api/profiles/' + Uri.encodeComponent(bestId) + '/select');
+    if (selected['ok'] != true) return selected;
+    final connected = await _request('POST', '/api/core/start');
+    return <String, Object?>{
+      'ok': connected['ok'] == true,
+      'selectedGuid': bestId,
+      'selectedName': working.first['remarks'],
+      'delay': working.first['delay'],
+      'data': connected['data'],
+      'reason': connected['reason'],
+    };
+  }
+
+  Future<void> _ensureStarted() async {
+    if (_process != null && _baseUrl != null && _sessionToken != null) return;
+    if (_starting != null) {
+      await _starting;
+      return;
+    }
+    _starting = _start();
+    try {
+      await _starting;
+    } finally {
+      _starting = null;
+    }
+  }
+
+  Future<void> _start() async {
+    if (!Platform.isWindows) throw UnsupportedError('Windows native bridge called on a non-Windows platform.');
+    final appDirectory = Directory(File(Platform.resolvedExecutable).parent.path);
+    final nativeDirectory = Directory(appDirectory.uri.resolve('native/').toFilePath());
+    final executable = File(nativeDirectory.uri.resolve('v2rayN.WebAPI.exe').toFilePath());
+    if (!await executable.exists()) {
+      throw StateError('The bundled v2rayN.WebAPI runtime is missing: ' + executable.path);
+    }
+
+    final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = probe.port;
+    await probe.close();
+    final keyBytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+    final key = base64UrlEncode(keyBytes).replaceAll('=', '');
+    final dataRoot = Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
+    final dataDirectory = Directory(dataRoot + Platform.pathSeparator + 'LinoVPN' + Platform.pathSeparator + 'WebRuntime');
+    await dataDirectory.create(recursive: true);
+
+    _baseUrl = 'http://127.0.0.1:' + port.toString();
+    final process = await Process.start(
+      executable.path,
+      <String>['--urls', _baseUrl!],
+      workingDirectory: nativeDirectory.path,
+      environment: <String, String>{
+        'V2RAYN_WEB_API_KEY': key,
+        'V2RAYN_DATA_HOME': dataDirectory.path,
+        'V2RAYN_WEB_AUTOSTART': 'false',
+      },
+      includeParentEnvironment: true,
+      runInShell: false,
+    );
+    _process = process;
+    process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(_addLog);
+    process.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen(_addLog);
+    process.exitCode.then((_) {
+      if (identical(_process, process)) {
+        _process = null;
+        _sessionToken = null;
+      }
+    });
+
+    final deadline = DateTime.now().add(const Duration(seconds: 60));
+    var healthy = false;
+    while (DateTime.now().isBefore(deadline)) {
+      try {
+        final response = await _sendRaw('GET', '/api/health');
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          healthy = true;
+          break;
+        }
+      } catch (_) {
+        // The server is still starting.
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+    }
+    if (!healthy) {
+      process.kill();
+      _process = null;
+      throw TimeoutException('v2rayN.WebAPI did not become healthy within 60 seconds.');
+    }
+
+    final login = await _sendRaw('POST', '/api/auth/login', body: <String, Object?>{'key': key});
+    final loginText = await utf8.decoder.bind(login).join();
+    final loginJson = jsonDecode(loginText) as Map<String, dynamic>;
+    final loginData = loginJson['data'] as Map<String, dynamic>?;
+    _sessionToken = loginData?['token']?.toString();
+    if (login.statusCode < 200 || login.statusCode >= 300 || _sessionToken == null || _sessionToken!.isEmpty) {
+      process.kill();
+      _process = null;
+      throw StateError('v2rayN.WebAPI local authentication failed.');
+    }
+  }
+
+  Future<HttpClientResponse> _sendRaw(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+    bool authenticated = false,
+  }) async {
+    final request = await _http.openUrl(method, Uri.parse((_baseUrl ?? '') + path));
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    if (authenticated && _sessionToken != null) {
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ' + _sessionToken!);
+    }
+    if (body != null) {
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode(body));
+    }
+    return request.close();
+  }
+
+  Future<Map<String, Object?>> _request(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) async {
+    final response = await _sendRaw(method, path, body: body, authenticated: true);
+    final responseText = await utf8.decoder.bind(response).join();
+    final decoded = responseText.isEmpty ? <String, dynamic>{} : jsonDecode(responseText);
+    if (decoded is Map<String, dynamic>) {
+      final success = decoded['success'] == true && response.statusCode >= 200 && response.statusCode < 300;
+      return <String, Object?>{
+        'ok': success,
+        'data': decoded['data'],
+        'code': decoded['code'],
+        'reason': success ? null : (decoded['code'] ?? 'http_' + response.statusCode.toString()),
+        'message': decoded['message'] ?? decoded['messageKey'],
+      };
+    }
+    return <String, Object?>{
+      'ok': response.statusCode >= 200 && response.statusCode < 300,
+      'data': decoded,
+      'reason': response.statusCode >= 200 && response.statusCode < 300 ? null : 'http_' + response.statusCode.toString(),
+    };
+  }
+
+  void _addLog(String line) {
+    _recentLogs.add(line);
+    if (_recentLogs.length > 100) _recentLogs.removeAt(0);
+  }
+
+  Future<void> shutdown() async {
+    final process = _process;
+    if (process == null) return;
+    try {
+      await _request('POST', '/api/core/stop');
+      await _request('POST', '/api/auth/logout');
+    } catch (_) {
+      // The process may already be shutting down.
+    }
+    process.kill();
+    _process = null;
+    _sessionToken = null;
+  }
+}
