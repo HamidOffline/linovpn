@@ -47,16 +47,16 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Bundle pinned Vazirmatn font
+      - name: Generate Flutter module Android host and resolve packages
         run: |
+          cd flutter_module
+          flutter create --template=module --project-name=linovpn_flutter --org=com.linovpn --no-pub .
+          cd ..
+          git checkout -- flutter_module/pubspec.yaml flutter_module/lib flutter_module/assets
           mkdir -p flutter_module/assets/fonts
           curl --fail --location "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -o flutter_module/assets/fonts/Vazirmatn-Regular.ttf
-      - name: Resolve embedded Flutter module
-        working-directory: flutter_module
-        run: |
+          cd flutter_module
           flutter pub get
-          cd ..
-          echo "flutter.sdk=$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")" > local.properties
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -76,6 +76,10 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build Flutter UI AARs for native Android host
+        working-directory: flutter_module
+        run: flutter build aar
 
       - name: Build HEV tunnel native libraries
         working-directory: vendor/upstream-v2rayNG
