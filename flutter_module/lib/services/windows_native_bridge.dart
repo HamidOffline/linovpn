@@ -347,6 +347,7 @@ class WindowsNativeBridge {
       if (identical(_process, process)) {
         _process = null;
         _sessionToken = null;
+        _autoConnectStarted = false;
       }
     });
 
@@ -479,7 +480,10 @@ class WindowsNativeBridge {
 
   Future<void> shutdown() async {
     final process = _process;
-    if (process == null) return;
+    if (process == null) {
+      _autoConnectStarted = false;
+      return;
+    }
     try {
       await _request('POST', '/api/core/stop');
       await _request('POST', '/api/auth/logout');
@@ -496,5 +500,6 @@ class WindowsNativeBridge {
     _process = null;
     _sessionToken = null;
     _testing = false;
+    _autoConnectStarted = false;
   }
 }
