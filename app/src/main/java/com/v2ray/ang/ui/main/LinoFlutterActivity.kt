@@ -195,8 +195,46 @@ class LinoFlutterActivity : FlutterActivity() {
                     if (text.isEmpty()) {
                         result.success(mapOf("ok" to false, "reason" to "empty_content"))
                     } else {
-                        mainViewModel.onAction(MainAction.OnboardingImport(text))
-                        result.success(mapOf("ok" to true, "state" to "import_queued"))
+                        lifecycleScope.launch {
+                            try {
+                                val imported = withContext(Dispatchers.IO) {
+                                    if (isHttpUrl(text)) {
+                                        val item = SubscriptionItem().apply {
+                                            remarks = "LinoVPN"
+                                            url = text
+                                            enabled = true
+                                            autoUpdate = true
+                                            updateInterval = 60L
+                                        }
+                                        val id = MmkvManager.tryEncodeSubscription("", item, false)
+                                            ?: error("Subscription storage rejected the imported URL")
+                                        val update = AngConfigManager.updateConfigViaSub(SubscriptionCache(id, item))
+                                        Triple(id, update.configCount, update.failureCount)
+                                    } else {
+                                        val (profiles, subscriptions) = AngConfigManager.importBatchConfig(
+                                            text,
+                                            mainViewModel.uiState.value.selectedGroupId,
+                                            true
+                                        )
+                                        Triple("", profiles + subscriptions, 0)
+                                    }
+                                }
+                                mainViewModel.onAction(MainAction.RefreshGroups)
+                                if (imported.first.isNotEmpty()) {
+                                    mainViewModel.subscriptionIdChanged(imported.first)
+                                }
+                                result.success(
+                                    mapOf(
+                                        "ok" to (imported.second > 0),
+                                        "importedCount" to imported.second,
+                                        "failedItems" to imported.third,
+                                        "reason" to if (imported.second > 0) null else "no_valid_profiles"
+                                    )
+                                )
+                            } catch (error: Exception) {
+                                result.error("CONFIG_IMPORT_FAILED", error.message, null)
+                            }
+                        }
                     }
                 }
                 "selectServer" -> {
