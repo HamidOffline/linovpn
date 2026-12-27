@@ -72,6 +72,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
   }
 
+  Future<void> _startQrScan() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onScanQr();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _pasteImport() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
@@ -123,7 +133,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       if (io.Platform.isAndroid) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: _busy ? null : widget.onScanQr,
+          onPressed: _busy ? null : _startQrScan,
           icon: const Icon(Icons.qr_code_scanner_rounded),
           label: const Text('اسکن QR یا انتخاب تصویر آن'),
         ),
