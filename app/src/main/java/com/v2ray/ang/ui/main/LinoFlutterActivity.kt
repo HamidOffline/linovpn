@@ -14,6 +14,7 @@ import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.ui.ScannerActivity
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -37,6 +38,7 @@ class LinoFlutterActivity : FlutterActivity() {
     }
 
     private var pendingConnectResult: MethodChannel.Result? = null
+    private var pendingQrResult: MethodChannel.Result? = null
     private var statusSink: EventChannel.EventSink? = null
     private var statusJob: Job? = null
 
@@ -49,6 +51,18 @@ class LinoFlutterActivity : FlutterActivity() {
                 callback?.success(mapOf("ok" to true, "state" to "start_requested"))
             } else {
                 callback?.success(mapOf("ok" to false, "reason" to "vpn_permission_denied"))
+            }
+        }
+
+    private val qrScannerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { outcome ->
+            val callback = pendingQrResult
+            pendingQrResult = null
+            val scanned = outcome.data?.getStringExtra("SCAN_RESULT").orEmpty()
+            if (outcome.resultCode == RESULT_OK && scanned.isNotBlank()) {
+                callback?.success(mapOf("ok" to true, "content" to scanned))
+            } else {
+                callback?.success(mapOf("ok" to false, "reason" to "qr_scan_cancelled"))
             }
         }
 
@@ -108,6 +122,14 @@ class LinoFlutterActivity : FlutterActivity() {
                 )
                 "getStatus" -> {
                     result.success(statusSnapshot())
+                }
+                "scanQr" -> {
+                    if (pendingQrResult != null) {
+                        result.success(mapOf("ok" to false, "reason" to "qr_scan_already_active"))
+                    } else {
+                        pendingQrResult = result
+                        qrScannerLauncher.launch(Intent(this, ScannerActivity::class.java))
+                    }
                 }
                 "getServers" -> result.success(
                     mapOf(
