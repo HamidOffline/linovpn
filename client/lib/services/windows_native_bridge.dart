@@ -15,6 +15,7 @@ class WindowsNativeBridge {
   String? _baseUrl;
   Directory? _runtimeDirectory;
   bool _testing = false;
+  bool _autoConnectStarted = false;
   String? _sessionToken;
   Future<void>? _starting;
 
@@ -405,6 +406,26 @@ class WindowsNativeBridge {
         await shutdown();
         throw TimeoutException('The Xray core did not become available after its first-run installation.');
       }
+    }
+    unawaited(_autoConnectAfterStartup());
+  }
+
+  Future<void> _autoConnectAfterStartup() async {
+    if (_autoConnectStarted) return;
+    _autoConnectStarted = true;
+    try {
+      final status = await _request('GET', '/api/status');
+      final statusData = status['data'] as Map? ?? const {};
+      if (status['ok'] != true || statusData['coreRunning'] == true) return;
+      final profiles = await _request('GET', '/api/profiles?subscriptionId=');
+      final items = profiles['data'] as List? ?? const [];
+      if (profiles['ok'] != true || items.isEmpty) return;
+      _testing = true;
+      await _smartConnect();
+    } catch (error) {
+      _addLog('Auto-connect skipped: $error');
+    } finally {
+      _testing = false;
     }
   }
 
