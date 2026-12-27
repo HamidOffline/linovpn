@@ -1,0 +1,88 @@
+import 'package:flutter/widgets.dart';
+
+class LinoStrings {
+  const LinoStrings(this.isEnglish);
+
+  final bool isEnglish;
+
+  static LinoStrings of(BuildContext context) =>
+      LinoStrings(Localizations.localeOf(context).languageCode == 'en');
+
+  String get home => isEnglish ? 'Home' : 'خانه';
+  String get servers => isEnglish ? 'Servers' : 'سرورها';
+  String get subscriptions => isEnglish ? 'Subscriptions' : 'اشتراک‌ها';
+  String get settings => isEnglish ? 'Settings' : 'تنظیمات';
+  String get secureSmartConnection => isEnglish ? 'Smart and secure connection' : 'اتصال هوشمند و امن';
+  String get connectionStatus => isEnglish ? 'Connection status' : 'وضعیت اتصال';
+  String get testing => isEnglish ? 'Testing' : 'در حال تست';
+  String get connected => isEnglish ? 'Connected' : 'متصل';
+  String get disconnected => isEnglish ? 'Disconnected' : 'قطع';
+  String get checkingServers => isEnglish ? 'Checking servers…' : 'در حال بررسی سرورها…';
+  String get connectionEstablished => isEnglish ? 'Connection is active' : 'اتصال برقرار است';
+  String get notConnected => isEnglish ? 'Not connected yet' : 'هنوز متصل نیستید';
+  String get selectServerHint => isEnglish ? 'Select a server or use Smart Connect.' : 'یک سرور انتخاب کنید یا اتصال هوشمند را بزنید.';
+  String get running => isEnglish ? 'Working…' : 'در حال اجرا…';
+  String get connect => isEnglish ? 'Connect' : 'اتصال';
+  String get disconnect => isEnglish ? 'Disconnect' : 'قطع اتصال';
+  String get findBestServer => isEnglish ? 'Find and connect to the best server' : 'پیدا کردن و اتصال به بهترین سرور';
+  String get overview => isEnglish ? 'Overview' : 'نمای کلی';
+  String get importedProfiles => isEnglish ? 'Imported profiles' : 'پروفایل‌های واردشده';
+  String get latency => isEnglish ? 'Latency' : 'تأخیر';
+  String get lastRealTest => isEnglish ? 'Latest real test' : 'آخرین تست واقعی';
+  String get notTested => isEnglish ? 'Not tested yet' : 'هنوز تست نشده';
+  String get testAllServers => isEnglish ? 'Test all servers' : 'تست همه سرورها';
+  String get noServers => isEnglish ? 'No servers have been imported yet.' : 'هنوز سروری وارد نشده است.';
+  String get unnamedServer => isEnglish ? 'Unnamed server' : 'سرور بدون نام';
+  String get nativeEngineServers => isEnglish ? 'servers from the native v2rayN engine' : 'سرور از موتور اصلی v2rayN';
+  String get noSubscriptions => isEnglish ? 'No subscriptions have been added yet.' : 'هنوز اشتراکی اضافه نشده است.';
+  String get refreshAll => isEnglish ? 'Refresh all' : 'به‌روزرسانی همه';
+  String get subscriptionDescription => isEnglish ? 'Add and sync subscriptions directly with the native engine.' : 'افزودن و همگام‌سازی مستقیم با مدیریت اشتراک موتور اصلی';
+  String get subscriptionUrlHint => 'https://example.com/subscription';
+  String get fetching => isEnglish ? 'Fetching…' : 'در حال دریافت…';
+  String get addAndFetch => isEnglish ? 'Add and fetch servers' : 'افزودن و دریافت سرورها';
+  String get importClipboard => isEnglish ? 'Import from clipboard' : 'وارد کردن از کلیپ‌بورد';
+  String get chooseConfigFile => isEnglish ? 'Choose configuration file' : 'انتخاب فایل کانفیگ';
+  String get importQrImage => isEnglish ? 'Import QR from image' : 'وارد کردن QR از تصویر';
+  String get scanQrCamera => isEnglish ? 'Scan QR with camera' : 'اسکن QR با دوربین';
+  String get validUrl => isEnglish ? 'Enter a valid HTTP or HTTPS URL.' : 'لینک معتبر HTTP یا HTTPS وارد کنید.';
+  String get emptyFile => isEnglish ? 'The selected file is empty.' : 'فایل انتخاب‌شده خالی است.';
+  String get emptyClipboard => isEnglish ? 'No text was found in the clipboard.' : 'متنی در کلیپ‌بورد پیدا نشد.';
+  String get qrNotFound => isEnglish ? 'No valid QR code was found in the image.' : 'کد QR معتبری در تصویر پیدا نشد.';
+  String get qrReadFailed => isEnglish ? 'Could not read the QR image.' : 'خواندن تصویر QR انجام نشد.';
+  String get fileReadFailed => isEnglish ? 'Could not read the selected file.' : 'خواندن فایل انجام نشد.';
+  String get qrScanFailed => isEnglish ? 'QR scanning failed.' : 'اسکن QR انجام نشد.';
+  String get settingsDescription => isEnglish ? 'Appearance, language and native engine tools' : 'شخصی‌سازی و ابزارهای موتور بومی';
+  String get displayMode => isEnglish ? 'Appearance' : 'حالت نمایش';
+  String get light => isEnglish ? 'Light' : 'روشن';
+  String get dark => isEnglish ? 'Dark' : 'تیره';
+  String get system => isEnglish ? 'System' : 'سیستم';
+  String get colorPalette => isEnglish ? 'Accent color' : 'رنگ‌بندی';
+  String get language => isEnglish ? 'Language' : 'زبان';
+  String get persian => 'فارسی';
+  String get english => 'English';
+  String get upstreamSettings => isEnglish ? 'Full upstream engine settings' : 'تنظیمات کامل موتور upstream';
+  String get advancedSubtitle => isEnglish ? 'Protocols, routing, VPN, DNS and advanced options' : 'پروتکل‌ها، مسیریابی، VPN، DNS و تنظیمات پیشرفته';
+  String get engine => isEnglish ? 'Connection engine' : 'موتور اتصال';
+  String get engineDescription => 'Xray / v2rayNG native runtime';
+  String get appVersion => 'LinoVPN NextGen';
+  String get appVersionDescription => isEnglish ? 'Flutter interface integrated with the native engine' : 'رابط Flutter یکپارچه با موتور native';
+  String get nativeSettingsFailed => isEnglish ? 'Could not open native engine settings.' : 'باز کردن تنظیمات موتور ممکن نشد.';
+  String get actionFailed => isEnglish ? 'The operation failed in the native engine.' : 'عملیات در موتور بومی انجام نشد.';
+  String get connectionRequested => isEnglish ? 'Connection request sent.' : 'درخواست اتصال ارسال شد.';
+  String get disconnectionRequested => isEnglish ? 'Disconnect request sent.' : 'درخواست قطع اتصال ارسال شد.';
+  String get testsStarted => isEnglish ? 'Real server tests started.' : 'تست واقعی سرورها آغاز شد.';
+  String get smartTestsStarted => isEnglish ? 'Smart server tests started.' : 'تست هوشمند سرورها شروع شد.';
+  String get serverSelected => isEnglish ? 'Server selected.' : 'سرور انتخاب شد.';
+  String get subscriptionAdded => isEnglish ? 'Subscription processed by the native engine.' : 'اشتراک به موتور اضافه و پردازش شد.';
+  String get subscriptionsUpdated => isEnglish ? 'Subscription refresh requests were sent.' : 'درخواست به‌روزرسانی اشتراک‌ها ارسال شد.';
+  String get contentImported => isEnglish ? 'Content imported into the native engine.' : 'محتوا به موتور بومی وارد شد.';
+  String get qrImported => isEnglish ? 'QR content imported into the native engine.' : 'محتوای QR به موتور بومی وارد شد.';
+  String get qrCancelled => isEnglish ? 'QR scan was cancelled.' : 'اسکن QR لغو شد.';
+  String get invalidQrContent => isEnglish ? 'The QR code did not contain valid configuration data.' : 'محتوای QR معتبر نبود.';
+  String get serverCountSuffix => isEnglish ? 'servers' : 'سرور';
+  String serverCount(int count) => isEnglish ? '$count servers from the native v2rayN engine' : '$count سرور از موتور اصلی v2rayN';
+  String serverCountForSubscription(int count) => isEnglish ? '$count servers' : '$count سرور';
+  String latencyValue(int delay) => '$delay ms';
+  String fileError(Object error) => isEnglish ? 'File read failed: $error' : 'خواندن فایل انجام نشد: $error';
+  String qrError(Object error) => isEnglish ? 'QR scan failed: $error' : 'اسکن QR انجام نشد: $error';
+}
