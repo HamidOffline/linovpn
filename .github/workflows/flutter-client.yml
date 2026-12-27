@@ -1,0 +1,91 @@
+name: Flutter client CI
+
+on:
+  push:
+    branches:
+      - nextgen/official-upstream-rebuild
+    paths:
+      - "client/**"
+      - ".github/workflows/flutter-client.yml"
+  pull_request:
+    branches:
+      - nextgen/official-upstream-rebuild
+    paths:
+      - "client/**"
+      - ".github/workflows/flutter-client.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          working-directory: client
+      - name: Generate Android host project if absent
+        working-directory: client
+        run: flutter create --platforms=android --org com.linovpn --project-name linovpn_client --no-pub .
+      - name: Resolve packages
+        working-directory: client
+        run: flutter pub get
+      - name: Analyze and test
+        working-directory: client
+        run: |
+          flutter analyze
+          flutter test
+      - name: Build Android APK
+        working-directory: client
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linovpn-flutter-android-preview
+          path: client/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          working-directory: client
+      - name: Generate Windows host project if absent
+        working-directory: client
+        shell: pwsh
+        run: flutter create --platforms=windows --org com.linovpn --project-name linovpn_client --no-pub .
+      - name: Resolve packages
+        working-directory: client
+        run: flutter pub get
+      - name: Analyze and test
+        working-directory: client
+        run: |
+          flutter analyze
+          flutter test
+      - name: Build Windows release
+        working-directory: client
+        run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linovpn-flutter-windows-preview
+          path: client/build/windows/x64/runner/Release/**
+          if-no-files-found: error
+          retention-days: 7
