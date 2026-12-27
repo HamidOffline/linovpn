@@ -127,6 +127,7 @@ jobs:
             test -s "$APK"
             "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
           done
+          jarsigner -verify -verbose -certs "$AAB" >/dev/null
           sha256sum "${APKS[@]}" "$AAB" > app/build/outputs/LinoVPN-Android-SHA256SUMS.txt
 
       - name: Upload signed production release
