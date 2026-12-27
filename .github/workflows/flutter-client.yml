@@ -110,6 +110,9 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos
           flutter test
+      - name: Apply LinoVPN Windows application icon
+        shell: pwsh
+        run: ./installer/generate-windows-icon.ps1 -OutputPath "client/windows/runner/resources/app_icon.ico"
       - name: Build Windows release
         working-directory: client
         run: flutter build windows --release
