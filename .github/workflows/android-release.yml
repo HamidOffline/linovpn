@@ -112,22 +112,29 @@ jobs:
       - name: Build signed Android APK and App Bundle
         run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=37 assemblePlaystoreRelease bundlePlaystoreRelease
 
-      - name: Verify APK signature and produce checksums
+      - name: Verify APK signatures and produce checksums
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/playstore/release/app-playstore-release.apk"
+          APK_DIR="app/build/outputs/apk/playstore/release"
           AAB="app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab"
-          test -s "$APK"
           test -s "$AAB"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
-          sha256sum "$APK" "$AAB" > app/build/outputs/LinoVPN-Android-SHA256SUMS.txt
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::No Play Store release APK splits were produced."
+            exit 1
+          fi
+          for APK in "${APKS[@]}"; do
+            test -s "$APK"
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          done
+          sha256sum "${APKS[@]}" "$AAB" > app/build/outputs/LinoVPN-Android-SHA256SUMS.txt
 
       - name: Upload signed production release
         uses: actions/upload-artifact@v4
         with:
           name: LinoVPN-Android-Production-Release
           path: |
-            app/build/outputs/apk/playstore/release/app-playstore-release.apk
+            app/build/outputs/apk/playstore/release/*.apk
             app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab
             app/build/outputs/LinoVPN-Android-SHA256SUMS.txt
           if-no-files-found: error
