@@ -1,4 +1,4 @@
-name: Android baseline CI
+name: Android baseline CI (side-by-side preview)
 
 on:
   push:
