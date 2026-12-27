@@ -50,7 +50,7 @@ jobs:
           cd ..
           git checkout -- flutter_module/pubspec.yaml flutter_module/lib flutter_module/assets
           mkdir -p flutter_module/assets/fonts
-          curl --fail --location "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -o flutter_module/assets/fonts/Vazirmatn-Regular.ttf
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -o flutter_module/assets/fonts/Vazirmatn-Regular.ttf
           cd flutter_module
           flutter pub get
       - uses: actions/setup-java@v4
@@ -78,7 +78,7 @@ jobs:
         run: |
           mkdir -p app/libs
           cp -R vendor/upstream-v2rayNG/libs/. app/libs/
-          curl --fail --location --retry 3 \
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 --retry 3 \
             https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.22/libv2ray.aar \
             --output app/libs/libv2ray.aar
       - uses: gradle/actions/wrapper-validation@v4
