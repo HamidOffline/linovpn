@@ -16,8 +16,11 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -34,6 +37,8 @@ class LinoFlutterActivity : FlutterActivity() {
     }
 
     private var pendingConnectResult: MethodChannel.Result? = null
+    private var statusSink: EventChannel.EventSink? = null
+    private var statusJob: Job? = null
 
     private val vpnPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { outcome ->
@@ -59,6 +64,27 @@ class LinoFlutterActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.linovpn/events/v1"
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                statusSink = events
+                statusJob?.cancel()
+                statusJob = lifecycleScope.launch {
+                    while (true) {
+                        statusSink?.success(statusSnapshot())
+                        delay(700)
+                    }
+                }
+            }
+
+            override fun onCancel(arguments: Any?) {
+                statusSink = null
+                statusJob?.cancel()
+                statusJob = null
+            }
+        })
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.linovpn/platform/v1"
@@ -74,19 +100,7 @@ class LinoFlutterActivity : FlutterActivity() {
                     )
                 )
                 "getStatus" -> {
-                    val state = mainViewModel.uiState.value
-                    val guid = MmkvManager.getSelectServer().orEmpty()
-                    val profile = guid.takeIf { it.isNotBlank() }?.let(MmkvManager::decodeServerConfig)
-                    result.success(
-                        mapOf(
-                            "ok" to true,
-                            "running" to state.isRunning,
-                            "testing" to state.isTesting,
-                            "selectedGuid" to guid,
-                            "selectedName" to profile?.remarks.orEmpty(),
-                            "status" to state.status.toString()
-                        )
-                    )
+                    result.success(statusSnapshot())
                 }
                 "getServers" -> result.success(
                     mapOf(
@@ -229,6 +243,20 @@ class LinoFlutterActivity : FlutterActivity() {
         }
     }
 
+    private fun statusSnapshot(): Map<String, Any?> {
+        val state = mainViewModel.uiState.value
+        val guid = MmkvManager.getSelectServer().orEmpty()
+        val profile = guid.takeIf { it.isNotBlank() }?.let(MmkvManager::decodeServerConfig)
+        return mapOf(
+            "ok" to true,
+            "running" to state.isRunning,
+            "testing" to state.isTesting,
+            "selectedGuid" to guid,
+            "selectedName" to profile?.remarks.orEmpty(),
+            "status" to state.status.toString()
+        )
+    }
+
     private fun requestServiceStart(result: MethodChannel.Result?) {
         if (SettingsManager.isVpnMode()) {
             val permissionIntent = VpnService.prepare(this)
@@ -240,6 +268,12 @@ class LinoFlutterActivity : FlutterActivity() {
         }
         LauncherManager.startService(this)
         result?.success(mapOf("ok" to true, "state" to "start_requested"))
+    }
+
+    override fun onDestroy() {
+        statusJob?.cancel()
+        statusSink = null
+        super.onDestroy()
     }
 
     private fun isHttpUrl(value: String): Boolean {
