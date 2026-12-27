@@ -62,6 +62,13 @@ class LinoFlutterActivity : FlutterActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Reconcile the Flutter dashboard with the daemon, including a tunnel started
+        // before this Activity was opened or while the upstream settings screen was active.
+        mainViewModel.onAction(MainAction.RefreshServiceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         EventChannel(
