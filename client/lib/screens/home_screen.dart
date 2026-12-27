@@ -11,6 +11,7 @@ class HomeScreen extends StatelessWidget {
     required this.busy,
     required this.serverCount,
     required this.selectedServer,
+    required this.selectedDelay,
   });
 
   final VoidCallback onConnect;
@@ -21,6 +22,7 @@ class HomeScreen extends StatelessWidget {
   final bool busy;
   final int serverCount;
   final String selectedServer;
+  final int selectedDelay;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +145,12 @@ class HomeScreen extends StatelessWidget {
         Row(children: [
           Expanded(child: _MetricCard(icon: Icons.dns_rounded, title: 'سرورها', value: serverCount.toString(), subtitle: 'پروفایل‌های واردشده')),
           const SizedBox(width: 12),
-          const Expanded(child: _MetricCard(icon: Icons.speed_rounded, title: 'تأخیر', value: '—', subtitle: 'از تست موتور')),
+          Expanded(child: _MetricCard(
+            icon: Icons.speed_rounded,
+            title: 'تأخیر',
+            value: selectedDelay > 0 ? '$selectedDelay ms' : '—',
+            subtitle: selectedDelay > 0 ? 'آخرین تست واقعی' : 'هنوز تست نشده',
+          )),
         ]),
       ],
     );
