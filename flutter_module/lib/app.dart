@@ -59,9 +59,10 @@ class _LinoVpnAppState extends State<LinoVpnApp> {
   void _changeLanguage(Locale locale) {
     final language = locale.languageCode == 'en' ? 'en' : 'fa';
     setState(() => _locale = Locale(language));
-    unawaited(SharedPreferences.getInstance().then(
-      (preferences) => preferences.setString('lino.language', language),
-    ));
+    unawaited(() async {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('lino.language', language);
+    }());
   }
 
   @override
