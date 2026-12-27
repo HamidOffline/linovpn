@@ -81,12 +81,27 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(strings.connectionStatus, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                const Spacer(),
-                Text(testing ? strings.testing : (connected ? strings.connected : strings.disconnected), style: TextStyle(
-                  color: testing ? Colors.amber : (connected ? const Color(0xFF39C98A) : Colors.orange),
-                  fontWeight: FontWeight.w700,
-                )),
+                Expanded(
+                  child: Text(
+                    strings.connectionStatus,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    testing ? strings.testing : (connected ? strings.connected : strings.disconnected),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      color: testing ? Colors.amber : (connected ? const Color(0xFF39C98A) : Colors.orange),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ]),
               const SizedBox(height: 24),
               Center(
