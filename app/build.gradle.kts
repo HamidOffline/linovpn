@@ -19,7 +19,7 @@ android {
 // Preview identity is isolated from the installed production package.
 // This branch intentionally never uses production signing credentials.
     namespace = "com.v2ray.ang"
-    compileSdk = 37
+    compileSdk = providers.gradleProperty("LINO_COMPILE_SDK").orNull?.toInt() ?: 37
 
     signingConfigs {
         create("release") {
@@ -36,7 +36,7 @@ android {
     defaultConfig {
         applicationId = "com.linovpn.pro"
         minSdk = 29
-        targetSdk = 37
+        targetSdk = providers.gradleProperty("LINO_TARGET_SDK").orNull?.toInt() ?: 37
         versionCode = 306
         versionName = "3.0.6"
 
