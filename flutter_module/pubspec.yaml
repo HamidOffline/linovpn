@@ -7,6 +7,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.5.3
   file_selector: ^1.1.0
   image: ^4.15.1
   zxing2: ^0.2.4
