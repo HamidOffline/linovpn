@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/platform_bridge.dart';
 import '../theme/lino_theme.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -18,7 +19,7 @@ class SettingsScreen extends StatelessWidget {
     children: [
       const Text('تنظیمات', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      const Text('شخصی‌سازی رابط کاربری', style: TextStyle(color: Colors.grey)),
+      const Text('شخصی‌سازی و ابزارهای موتور بومی', style: TextStyle(color: Colors.grey)),
       const SizedBox(height: 22),
       Card(child: Padding(
         padding: const EdgeInsets.all(18),
@@ -47,7 +48,10 @@ class SettingsScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: LinoTheme.palettes[i],
                     shape: BoxShape.circle,
-                    border: Border.all(color: palette == i ? Theme.of(context).colorScheme.onSurface : Colors.transparent, width: 3),
+                    border: Border.all(
+                      color: palette == i ? Theme.of(context).colorScheme.onSurface : Colors.transparent,
+                      width: 3,
+                    ),
                   ),
                   child: palette == i ? const Icon(Icons.check_rounded, color: Colors.black, size: 19) : null,
                 ),
@@ -56,9 +60,31 @@ class SettingsScreen extends StatelessWidget {
         ]),
       )),
       const SizedBox(height: 14),
-      const Card(child: ListTile(leading: Icon(Icons.translate_rounded), title: Text('زبان'), subtitle: Text('فارسی (RTL) — زبان انگلیسی در نقشه راه'))),
-      const Card(child: ListTile(leading: Icon(Icons.memory_rounded), title: Text('موتور اتصال'), subtitle: Text('رابط native هنوز متصل نشده است'))),
-      const Card(child: ListTile(leading: Icon(Icons.info_outline_rounded), title: Text('LinoVPN NextGen'), subtitle: Text('نسخه رابط 4.0.0 — پیش‌نمایش توسعه'))),
+      Card(child: ListTile(
+        leading: const Icon(Icons.settings_applications_rounded),
+        title: const Text('تنظیمات کامل موتور upstream'),
+        subtitle: const Text('پروتکل‌ها، مسیریابی، VPN، DNS و تنظیمات پیشرفته'),
+        trailing: const Icon(Icons.open_in_new_rounded),
+        onTap: () async {
+          final result = await PlatformBridge.openNativeApp();
+          if (!context.mounted) return;
+          if (result['ok'] != true) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('باز کردن تنظیمات موتور ممکن نشد.')),
+            );
+          }
+        },
+      )),
+      const Card(child: ListTile(
+        leading: Icon(Icons.memory_rounded),
+        title: Text('موتور اتصال'),
+        subtitle: Text('Xray / v2rayNG native runtime'),
+      )),
+      const Card(child: ListTile(
+        leading: Icon(Icons.info_outline_rounded),
+        title: Text('LinoVPN NextGen'),
+        subtitle: Text('رابط Flutter یکپارچه با موتور native'),
+      )),
     ],
   );
 }
