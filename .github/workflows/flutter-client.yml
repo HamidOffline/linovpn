@@ -84,7 +84,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          working-directory: client
       - name: Generate Windows host project if absent
         working-directory: client
         shell: pwsh
