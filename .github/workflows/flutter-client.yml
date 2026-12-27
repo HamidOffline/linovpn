@@ -161,19 +161,14 @@ jobs:
 
           $installer = Join-Path $packages "LinoVPN-Setup-x64.exe"
           $installLog = Join-Path $env:TEMP "linovpn-installer-smoke.log"
-          $programFilesRoot = Join-Path $env:ProgramFiles "LinoVPN"
-          $userProgramsRoot = Join-Path $env:LOCALAPPDATA "Programs\LinoVPN"
-          foreach ($candidate in @($programFilesRoot, $userProgramsRoot)) {
-            if (Test-Path $candidate) { Remove-Item $candidate -Recurse -Force }
-          }
-          & $installer /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/LOG=$installLog"
+          # Use an explicit isolated destination to avoid runner-specific Program Files path redirection.
+          $installRoot = Join-Path $env:RUNNER_TEMP "LinoVPN-Installer-Smoke-Install"
+          if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
+          & $installer /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installRoot" "/LOG=$installLog"
           if ($LASTEXITCODE -ne 0) { throw "Silent installer smoke test failed with exit code $LASTEXITCODE." }
-          $installRoot = @($programFilesRoot, $userProgramsRoot) | Where-Object { Test-Path (Join-Path $_ "LinoVPN.exe") } | Select-Object -First 1
-          if (!$installRoot) {
+          if (!(Test-Path (Join-Path $installRoot "LinoVPN.exe"))) {
             if (Test-Path $installLog) { Get-Content $installLog -Tail 100 }
-            Get-ChildItem $env:ProgramFiles -Filter "LinoVPN.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 FullName
-            Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Filter "LinoVPN.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 FullName
-            throw "Installed package is missing LinoVPN.exe from both admin and per-user install paths."
+            throw "Installed package is missing LinoVPN.exe from explicit smoke-test destination: $installRoot"
           }
           $uninstaller = Join-Path $installRoot "unins000.exe"
           if (!(Test-Path $uninstaller)) { throw "Installed package is missing its uninstaller." }
