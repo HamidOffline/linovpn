@@ -7,7 +7,10 @@ class PlatformBridge {
   static const _channel = MethodChannel('com.linovpn/platform/v1');
   static const _events = EventChannel('com.linovpn/events/v1');
   static Stream<Map<String, Object?>> get events => io.Platform.isWindows
-      ? Stream<Map<String, Object?>>.periodic(const Duration(seconds: 1))
+      ? Stream<Map<String, Object?>>.periodic(
+          const Duration(seconds: 1),
+          (_) => <String, Object?>{},
+        )
           .asyncMap((_) => WindowsNativeBridge.instance.invoke('getStatus'))
       : _events.receiveBroadcastStream()
           .where((event) => event is Map)
