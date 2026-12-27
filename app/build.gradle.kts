@@ -36,7 +36,7 @@ android {
 
     defaultConfig {
         applicationId = "com.linovpn.pro"
-        minSdk = 29
+        minSdk = 24
         targetSdk = providers.gradleProperty("LINO_TARGET_SDK").orNull?.toInt() ?: 37
         versionCode = 306
         versionName = "3.0.6"
@@ -51,7 +51,9 @@ android {
                 } else {
                     include(
                         "arm64-v8a",
-                        "armeabi-v7a"
+                        "armeabi-v7a",
+                        "x86_64",
+                        "x86"
                     )
                 }
                 isUniversalApk = abiFilterList.isNullOrEmpty()
