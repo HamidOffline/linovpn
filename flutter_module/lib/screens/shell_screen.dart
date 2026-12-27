@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/platform_bridge.dart';
 import 'home_screen.dart';
@@ -25,6 +26,8 @@ class _ShellScreenState extends State<ShellScreen> {
   int _index = 0;
   bool _busy = false;
   bool _connected = false;
+  bool _testing = false;
+  StreamSubscription<Map<String, Object?>>? _statusSubscription;
   String _selectedGuid = '';
   String _selectedName = '';
   List<Map<String, Object?>> _servers = [];
@@ -34,6 +37,23 @@ class _ShellScreenState extends State<ShellScreen> {
   void initState() {
     super.initState();
     _refresh();
+    _statusSubscription = PlatformBridge.events.listen((status) {
+      if (!mounted) return;
+      final wasTesting = _testing;
+      setState(() {
+        _connected = status['running'] == true;
+        _testing = status['testing'] == true;
+        _selectedGuid = status['selectedGuid']?.toString() ?? '';
+        _selectedName = status['selectedName']?.toString() ?? '';
+      });
+      if (wasTesting && !_testing) _refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _statusSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -45,6 +65,7 @@ class _ShellScreenState extends State<ShellScreen> {
     if (!mounted) return;
     setState(() {
       _connected = values[0]['running'] == true;
+      _testing = values[0]['testing'] == true;
       _selectedGuid = values[0]['selectedGuid']?.toString() ?? '';
       _selectedName = values[0]['selectedName']?.toString() ?? '';
       _servers = (values[1]['servers'] as List? ?? const [])
@@ -96,6 +117,7 @@ class _ShellScreenState extends State<ShellScreen> {
         onDisconnect: () => _run(PlatformBridge.disconnect, 'درخواست قطع اتصال ارسال شد.'),
         onSmartConnect: () => _run(PlatformBridge.smartConnect, 'تست واقعی پیکربندی‌ها شروع شد.'),
         connected: _connected,
+        testing: _testing,
         busy: _busy,
         serverCount: _servers.length,
         selectedServer: _selectedName,
