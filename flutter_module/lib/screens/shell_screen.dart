@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../lino_strings.dart';
 import '../services/platform_bridge.dart';
 import 'home_screen.dart';
 import 'servers_screen.dart';
@@ -12,11 +13,13 @@ class ShellScreen extends StatefulWidget {
     required this.themeMode,
     required this.palette,
     required this.onAppearanceChanged,
+    required this.onLanguageChanged,
   });
 
   final ThemeMode themeMode;
   final int palette;
   final void Function(ThemeMode, int) onAppearanceChanged;
+  final ValueChanged<Locale> onLanguageChanged;
 
   @override
   State<ShellScreen> createState() => _ShellScreenState();
@@ -103,26 +106,27 @@ class _ShellScreenState extends State<ShellScreen> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
+    final strings = LinoStrings.of(context);
     final message = result['message']?.toString();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(result['ok'] == true
           ? (message?.isNotEmpty == true ? message! : success)
-          : (message?.isNotEmpty == true ? message! : 'عملیات در موتور بومی انجام نشد.')),
+          : (message?.isNotEmpty == true ? message! : strings.actionFailed)),
       behavior: SnackBarBehavior.floating,
     ));
     await _refresh();
   }
 
   Future<void> _addSubscription(String url) async {
-    await _run(() => PlatformBridge.addSubscription(url), 'اشتراک به موتور اضافه و پردازش شد.');
+    await _run(() => PlatformBridge.addSubscription(url), LinoStrings.of(context).subscriptionAdded);
   }
 
   Future<void> _refreshSubscriptions() async {
-    await _run(PlatformBridge.refreshSubscriptions, 'به‌روزرسانی اشتراک‌ها انجام شد.');
+    await _run(PlatformBridge.refreshSubscriptions, LinoStrings.of(context).subscriptionsUpdated);
   }
 
   Future<void> _selectServer(String guid) async {
-    await _run(() => PlatformBridge.selectServer(guid), 'سرور انتخاب شد.');
+    await _run(() => PlatformBridge.selectServer(guid), LinoStrings.of(context).serverSelected);
   }
 
   Future<void> _scanQr() async {
@@ -133,23 +137,24 @@ class _ShellScreenState extends State<ShellScreen> {
     final content = scanned['content']?.toString().trim() ?? '';
     if (scanned['ok'] != true || content.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اسکن QR لغو شد یا محتوای معتبری نداشت.')),
+        SnackBar(content: Text(LinoStrings.of(context).invalidQrContent)),
       );
       return;
     }
     await _run(
       () => PlatformBridge.importConfig(content),
-      'محتوای QR به موتور بومی وارد شد.',
+      LinoStrings.of(context).qrImported,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = LinoStrings.of(context);
     final pages = <Widget>[
       HomeScreen(
-        onConnect: () => _run(PlatformBridge.connect, 'درخواست اتصال ارسال شد.'),
-        onDisconnect: () => _run(PlatformBridge.disconnect, 'درخواست قطع اتصال ارسال شد.'),
-        onSmartConnect: () => _run(PlatformBridge.smartConnect, 'تست واقعی پیکربندی‌ها شروع شد.'),
+        onConnect: () => _run(PlatformBridge.connect, strings.connectionRequested),
+        onDisconnect: () => _run(PlatformBridge.disconnect, strings.disconnectionRequested),
+        onSmartConnect: () => _run(PlatformBridge.smartConnect, strings.smartTestsStarted),
         connected: _connected,
         testing: _testing,
         busy: _busy,
@@ -161,7 +166,7 @@ class _ShellScreenState extends State<ShellScreen> {
         servers: _servers,
         selectedGuid: _selectedGuid,
         onSelect: _selectServer,
-        onTestAll: () => _run(PlatformBridge.testAllServers, 'تست واقعی سرورها آغاز شد.'),
+        onTestAll: () => _run(PlatformBridge.testAllServers, strings.testsStarted),
       ),
       SubscriptionsScreen(
         subscriptions: _subscriptions,
@@ -169,7 +174,7 @@ class _ShellScreenState extends State<ShellScreen> {
         onRefresh: _refreshSubscriptions,
         onImport: (content) => _run(
           () => PlatformBridge.importConfig(content),
-          'محتوا به موتور بومی ارسال شد.',
+          strings.contentImported,
         ),
         onScanQr: _scanQr,
       ),
@@ -177,10 +182,11 @@ class _ShellScreenState extends State<ShellScreen> {
         themeMode: widget.themeMode,
         palette: widget.palette,
         onAppearanceChanged: widget.onAppearanceChanged,
+        onLanguageChanged: widget.onLanguageChanged,
       ),
     ];
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.isEnglish ? TextDirection.ltr : TextDirection.rtl,
       child: Scaffold(
         body: SafeArea(
           child: Row(children: [
@@ -189,11 +195,11 @@ class _ShellScreenState extends State<ShellScreen> {
                 selectedIndex: _index,
                 onDestinationSelected: (value) => setState(() => _index = value),
                 labelType: NavigationRailLabelType.all,
-                destinations: const [
-                  NavigationRailDestination(icon: Icon(Icons.dashboard_rounded), label: Text('خانه')),
-                  NavigationRailDestination(icon: Icon(Icons.dns_rounded), label: Text('سرورها')),
-                  NavigationRailDestination(icon: Icon(Icons.link_rounded), label: Text('اشتراک‌ها')),
-                  NavigationRailDestination(icon: Icon(Icons.tune_rounded), label: Text('تنظیمات')),
+                destinations: [
+                  NavigationRailDestination(icon: const Icon(Icons.dashboard_rounded), label: Text(strings.home)),
+                  NavigationRailDestination(icon: const Icon(Icons.dns_rounded), label: Text(strings.servers)),
+                  NavigationRailDestination(icon: const Icon(Icons.link_rounded), label: Text(strings.subscriptions)),
+                  NavigationRailDestination(icon: const Icon(Icons.tune_rounded), label: Text(strings.settings)),
                 ],
               ),
             Expanded(child: IndexedStack(index: _index, children: pages)),
@@ -203,11 +209,11 @@ class _ShellScreenState extends State<ShellScreen> {
             ? NavigationBar(
                 selectedIndex: _index,
                 onDestinationSelected: (value) => setState(() => _index = value),
-                destinations: const [
-                  NavigationDestination(icon: Icon(Icons.dashboard_rounded), label: 'خانه'),
-                  NavigationDestination(icon: Icon(Icons.dns_rounded), label: 'سرورها'),
-                  NavigationDestination(icon: Icon(Icons.link_rounded), label: 'اشتراک'),
-                  NavigationDestination(icon: Icon(Icons.tune_rounded), label: 'تنظیمات'),
+                destinations: [
+                  NavigationDestination(icon: const Icon(Icons.dashboard_rounded), label: strings.home),
+                  NavigationDestination(icon: const Icon(Icons.dns_rounded), label: strings.servers),
+                  NavigationDestination(icon: const Icon(Icons.link_rounded), label: strings.subscriptions),
+                  NavigationDestination(icon: const Icon(Icons.tune_rounded), label: strings.settings),
                 ],
               )
             : null,
