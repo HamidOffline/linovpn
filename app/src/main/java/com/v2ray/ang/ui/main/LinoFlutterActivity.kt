@@ -32,11 +32,16 @@ import kotlinx.coroutines.flow.first
  * tunnel lifecycle remain owned by the pinned v2rayNG native implementation.
  */
 class LinoFlutterActivity : FlutterActivity() {
-    private val mainViewModel: MainViewModel by viewModels {
-        MainViewModel.Factory(
-            application as AngApplication,
-            MainRepository(application as AngApplication)
-        )
+    // Resolve the upstream ViewModel explicitly. FlutterActivity owns a ViewModelStore,
+    // but its Kotlin delegate inference differs across the pinned AndroidX/Kotlin toolchain.
+    private val mainViewModel: MainViewModel by lazy(LazyThreadSafetyMode.NONE) {
+        androidx.lifecycle.ViewModelProvider(
+            this,
+            MainViewModel.Factory(
+                application as AngApplication,
+                MainRepository(application as AngApplication)
+            )
+        )[MainViewModel::class.java]
     }
 
     private var pendingConnectResult: MethodChannel.Result? = null
