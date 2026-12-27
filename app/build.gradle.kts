@@ -2,7 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.jaredsburrows.license")
 }
@@ -194,9 +194,12 @@ android {
 }
 
 dependencies {
-    // Embedded Flutter experience; the v2rayNG engine remains the native Android authority.
-    implementation(project(":flutter"))
+    // Flutter UI is built as isolated AARs so the pinned upstream AGP/Kotlin toolchain stays untouched.
+    debugImplementation("com.linovpn.linovpn_flutter:flutter_debug:1.0")
+    profileImplementation("com.linovpn.linovpn_flutter:flutter_profile:1.0")
+    releaseImplementation("com.linovpn.linovpn_flutter:flutter_release:1.0")
 
+    // Embedded Flutter experience; the v2rayNG engine remains the native Android authority.
     // Core Libraries
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
 
