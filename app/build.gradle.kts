@@ -196,7 +196,6 @@ android {
 dependencies {
     // Flutter UI is built as isolated AARs so the pinned upstream AGP/Kotlin toolchain stays untouched.
     debugImplementation("com.linovpn.linovpn_flutter:flutter_debug:1.0")
-    profileImplementation("com.linovpn.linovpn_flutter:flutter_profile:1.0")
     releaseImplementation("com.linovpn.linovpn_flutter:flutter_release:1.0")
 
     // Embedded Flutter experience; the v2rayNG engine remains the native Android authority.
