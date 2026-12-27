@@ -15,6 +15,7 @@ import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.ScannerActivity
+import com.v2ray.ang.ui.ScannerActivity
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -38,6 +39,7 @@ class LinoFlutterActivity : FlutterActivity() {
     }
 
     private var pendingConnectResult: MethodChannel.Result? = null
+    private var pendingScanResult: MethodChannel.Result? = null
     private var pendingQrResult: MethodChannel.Result? = null
     private var statusSink: EventChannel.EventSink? = null
     private var statusJob: Job? = null
@@ -63,6 +65,18 @@ class LinoFlutterActivity : FlutterActivity() {
                 callback?.success(mapOf("ok" to true, "content" to scanned))
             } else {
                 callback?.success(mapOf("ok" to false, "reason" to "qr_scan_cancelled"))
+            }
+        }
+
+    private val qrScannerLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { outcome ->
+            val callback = pendingScanResult
+            pendingScanResult = null
+            val scanned = outcome.data?.getStringExtra("SCAN_RESULT")
+            if (outcome.resultCode == RESULT_OK && !scanned.isNullOrBlank()) {
+                callback?.success(mapOf("ok" to true, "content" to scanned))
+            } else {
+                callback?.success(mapOf("ok" to false, "reason" to "scan_cancelled"))
             }
         }
 
@@ -111,6 +125,10 @@ class LinoFlutterActivity : FlutterActivity() {
             "com.linovpn/platform/v1"
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "scanQr" -> {
+                    pendingScanResult = result
+                    qrScannerLauncher.launch(Intent(this, ScannerActivity::class.java))
+                }
                 "getCapabilities" -> result.success(
                     mapOf(
                         "ok" to true,
