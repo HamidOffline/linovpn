@@ -119,6 +119,23 @@ class _ShellScreenState extends State<ShellScreen> {
     await _run(() => PlatformBridge.selectServer(guid), 'سرور انتخاب شد.');
   }
 
+  Future<void> _scanQr() async {
+    if (_busy) return;
+    final scanned = await PlatformBridge.scanQr();
+    if (!mounted) return;
+    final content = scanned['content']?.toString().trim() ?? '';
+    if (scanned['ok'] != true || content.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اسکن QR لغو شد یا محتوای معتبری نداشت.')),
+      );
+      return;
+    }
+    await _run(
+      () => PlatformBridge.importConfig(content),
+      'محتوای QR به موتور بومی وارد شد.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
@@ -147,6 +164,7 @@ class _ShellScreenState extends State<ShellScreen> {
           () => PlatformBridge.importConfig(content),
           'محتوا به موتور بومی ارسال شد.',
         ),
+        onScanQr: _scanQr,
       ),
       SettingsScreen(
         themeMode: widget.themeMode,
