@@ -60,13 +60,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run existing Android unit tests
-        run: ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 testPlaystoreDebugUnitTest
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 testPlaystoreDebugUnitTest
 
       - name: Assemble Play Store debug APK
-        run: ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 assemblePlaystoreDebug
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 assemblePlaystoreDebug
 
       - name: Assemble F-Droid debug APK
-        run: ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 assembleFdroidDebug
+        run: bash ./gradlew --no-daemon -PLINO_COMPILE_SDK=36 -PLINO_TARGET_SDK=36 assembleFdroidDebug
 
       - name: Upload debug APKs
         if: success()
