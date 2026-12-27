@@ -1,0 +1,40 @@
+name: Native Windows upstream build
+
+on:
+  push:
+    branches:
+      - nextgen/official-upstream-rebuild
+    paths:
+      - "vendor/upstream-v2rayN/**"
+      - ".gitmodules"
+      - ".github/workflows/windows-upstream.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-upstream-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore vendor/upstream-v2rayN/v2rayN/v2rayN.Windows/v2rayN.Windows.csproj
+      - name: Publish Windows x64
+        run: dotnet publish vendor/upstream-v2rayN/v2rayN/v2rayN.Windows/v2rayN.Windows.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:EnableWindowsTargeting=true --output artifacts/windows-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linovpn-windows-native-upstream-preview
+          path: artifacts/windows-x64/**
+          if-no-files-found: error
+          retention-days: 7
