@@ -22,6 +22,10 @@ class WindowsNativeBridge {
   DateTime? _lastHealthCheck;
   DateTime? _lastRecovery;
   DateTime? _suppressFailoverUntil;
+  String _lastProfileId = '';
+  String _lastProfileName = '';
+  String _lastRuntimeState = 'stopped';
+  Object? _lastTraffic;
   String? _sessionToken;
   Future<void>? _starting;
 
@@ -43,6 +47,19 @@ class WindowsNativeBridge {
           };
         case 'getStatus':
           final response = await _request('GET', '/api/status');
+          if (response['ok'] != true) {
+            return <String, Object?>{
+              'ok': false,
+              'running': _lastCoreRunning,
+              'testing': _testing,
+              'selectedGuid': _lastProfileId,
+              'selectedName': _lastProfileName,
+              'status': _lastRuntimeState,
+              'traffic': _lastTraffic,
+              'reason': response['reason'],
+              'message': response['message'],
+            };
+          }
           final data = response['data'] as Map? ?? const {};
           final running = data['coreRunning'] == true;
           final profileId = data['currentProfileId']?.toString() ?? '';
@@ -52,21 +69,23 @@ class WindowsNativeBridge {
             unawaited(_recoverUnexpectedStop());
           }
           _lastCoreRunning = running;
+          _lastProfileId = profileId;
+          _lastProfileName = data['currentProfileName']?.toString() ?? '';
+          _lastRuntimeState = data['runtimeState']?.toString() ?? 'stopped';
+          _lastTraffic = data['traffic'];
           if (running && profileId.isNotEmpty && !_testing && !_manualDisconnect && !_recovering
               && (_lastHealthCheck == null || now.difference(_lastHealthCheck!) >= const Duration(seconds: 45))) {
             _lastHealthCheck = now;
             unawaited(_checkActiveProfile(profileId));
           }
           return <String, Object?>{
-            'ok': response['ok'] == true,
+            'ok': true,
             'running': running,
             'testing': _testing,
-            'selectedGuid': profileId,
-            'selectedName': data['currentProfileName']?.toString() ?? '',
-            'status': data['runtimeState']?.toString() ?? 'stopped',
-            'traffic': data['traffic'],
-            'reason': response['reason'],
-            'message': response['message'],
+            'selectedGuid': _lastProfileId,
+            'selectedName': _lastProfileName,
+            'status': _lastRuntimeState,
+            'traffic': _lastTraffic,
           };
         case 'getServers':
           final response = await _request('GET', '/api/profiles?subscriptionId=');
@@ -476,7 +495,7 @@ class WindowsNativeBridge {
       if (identical(_process, process)) {
         _process = null;
         _sessionToken = null;
-        _autoConnectStarted = false;
+        _resetRuntimeState();
       }
     });
 
@@ -607,6 +626,21 @@ class WindowsNativeBridge {
     };
   }
 
+  void _resetRuntimeState() {
+    _autoConnectStarted = false;
+    _manualDisconnect = false;
+    _recovering = false;
+    _lastCoreRunning = false;
+    _lastHealthCheck = null;
+    _lastRecovery = null;
+    _suppressFailoverUntil = null;
+    _lastProfileId = '';
+    _lastProfileName = '';
+    _lastRuntimeState = 'stopped';
+    _lastTraffic = null;
+    _testing = false;
+  }
+
   void _addLog(String line) {
     _recentLogs.add(line);
     if (_recentLogs.length > 100) _recentLogs.removeAt(0);
@@ -615,7 +649,7 @@ class WindowsNativeBridge {
   Future<void> shutdown() async {
     final process = _process;
     if (process == null) {
-      _autoConnectStarted = false;
+      _resetRuntimeState();
       return;
     }
     try {
@@ -633,7 +667,6 @@ class WindowsNativeBridge {
     }
     _process = null;
     _sessionToken = null;
-    _testing = false;
-    _autoConnectStarted = false;
+    _resetRuntimeState();
   }
 }
