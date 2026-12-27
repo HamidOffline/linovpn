@@ -237,7 +237,8 @@ class WindowsNativeBridge {
           });
           final importData = imported['data'] as Map? ?? const {};
           final importedCount = (importData['imported'] as num?)?.toInt() ?? 0;
-          if (imported['ok'] == true && importedCount > 0 && !_manualDisconnect) {
+          if (imported['ok'] == true && importedCount > 0) {
+            _manualDisconnect = false;
             _testing = true;
             try {
               await _smartConnect();
