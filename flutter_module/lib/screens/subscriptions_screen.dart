@@ -11,12 +11,14 @@ class SubscriptionsScreen extends StatefulWidget {
     required this.onAdd,
     required this.onRefresh,
     required this.onImport,
+    required this.onScanQr,
   });
 
   final List<Map<String, Object?>> subscriptions;
   final Future<void> Function(String) onAdd;
   final Future<void> Function() onRefresh;
   final Future<void> Function(String) onImport;
+  final Future<void> Function() onScanQr;
 
   @override
   State<SubscriptionsScreen> createState() => _SubscriptionsScreenState();
@@ -140,6 +142,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         onPressed: _busy ? null : _pickConfigFile,
         icon: const Icon(Icons.folder_open_rounded),
         label: const Text('انتخاب فایل کانفیگ'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : widget.onScanQr,
+        icon: const Icon(Icons.qr_code_scanner_rounded),
+        label: const Text('اسکن QR کد'),
       ),
       if (io.Platform.isAndroid) ...[
         const SizedBox(height: 8),
