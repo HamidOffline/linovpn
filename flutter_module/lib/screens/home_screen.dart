@@ -7,6 +7,7 @@ class HomeScreen extends StatelessWidget {
     required this.onDisconnect,
     required this.onSmartConnect,
     required this.connected,
+    required this.testing,
     required this.busy,
     required this.serverCount,
     required this.selectedServer,
@@ -16,6 +17,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onDisconnect;
   final VoidCallback onSmartConnect;
   final bool connected;
+  final bool testing;
   final bool busy;
   final int serverCount;
   final String selectedServer;
@@ -77,8 +79,8 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text('وضعیت اتصال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const Spacer(),
-                Text(connected ? 'متصل' : 'قطع', style: TextStyle(
-                  color: connected ? const Color(0xFF39C98A) : Colors.orange,
+                Text(testing ? 'در حال تست' : (connected ? 'متصل' : 'قطع'), style: TextStyle(
+                  color: testing ? Colors.amber : (connected ? const Color(0xFF39C98A) : Colors.orange),
                   fontWeight: FontWeight.w700,
                 )),
               ]),
@@ -105,7 +107,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               Center(child: Text(
-                connected ? 'اتصال برقرار است' : 'هنوز متصل نیستید',
+                testing ? 'در حال بررسی سرورها…' : (connected ? 'اتصال برقرار است' : 'هنوز متصل نیستید'),
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
               )),
               const SizedBox(height: 6),
@@ -118,7 +120,7 @@ class HomeScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: busy ? null : (connected ? onDisconnect : onConnect),
+                  onPressed: busy || testing ? null : (connected ? onDisconnect : onConnect),
                   icon: Icon(connected ? Icons.power_settings_new_rounded : Icons.bolt_rounded),
                   label: Text(busy ? 'در حال اجرا…' : (connected ? 'قطع اتصال' : 'اتصال')),
                 ),
@@ -127,7 +129,7 @@ class HomeScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: busy ? null : onSmartConnect,
+                  onPressed: busy || testing ? null : onSmartConnect,
                   icon: const Icon(Icons.auto_awesome_rounded),
                   label: const Text('پیدا کردن و اتصال به بهترین سرور'),
                 ),
