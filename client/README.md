@@ -1,6 +1,6 @@
 # LinoVPN Flutter client
 
-This directory contains the shared Persian-first Flutter UI preview for the Android and Windows clients.
+This directory contains the shared Persian-first Flutter UI preview for the Android and Windows clients. The CI pipeline treats SDK deprecation notices as informational while failing on analyzer warnings and errors.
 
 ## Build locally
 
