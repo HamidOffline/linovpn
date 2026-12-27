@@ -121,11 +121,23 @@ class WindowsNativeBridge {
               if (serverCount > 0) break;
             }
           }
+          var connected = false;
+          if (serverCount > 0) {
+            _manualDisconnect = false;
+            _testing = true;
+            try {
+              final connection = await _smartConnect();
+              connected = connection['ok'] == true;
+            } finally {
+              _testing = false;
+            }
+          }
           return <String, Object?>{
             'ok': true,
             'subscriptionId': id,
             'serverCount': serverCount,
-            'message': serverCount > 0 ? 'اشتراک دریافت و پردازش شد.' : 'اشتراک ذخیره شد؛ هنوز سروری از آن دریافت نشده است.',
+            'connected': connected,
+            'message': serverCount > 0 ? 'اشتراک دریافت شد؛ تست و اتصال هوشمند اجرا شد.' : 'اشتراک ذخیره شد؛ هنوز سروری از آن دریافت نشده است.',
           };
         case 'refreshSubscriptions':
           final response = await _request('GET', '/api/subscriptions');
@@ -138,6 +150,18 @@ class WindowsNativeBridge {
             if (id.isEmpty) continue;
             final update = await _request('POST', '/api/subscriptions/' + Uri.encodeComponent(id) + '/update?useProxy=false');
             if (update['ok'] == true) started++;
+          }
+          if (started > 0 && !_manualDisconnect) {
+            final status = await _request('GET', '/api/status');
+            final running = ((status['data'] as Map?) ?? const {})['coreRunning'] == true;
+            if (status['ok'] == true && !running) {
+              _testing = true;
+              try {
+                await _smartConnect();
+              } finally {
+                _testing = false;
+              }
+            }
           }
           return <String, Object?>{'ok': true, 'started': started};
         case 'selectServer':
@@ -207,16 +231,28 @@ class WindowsNativeBridge {
           if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty) {
             return await invoke('addSubscription', <String, Object?>{'url': raw});
           }
-          return await _request('POST', '/api/profiles/import', body: <String, Object?>{
+          final imported = await _request('POST', '/api/profiles/import', body: <String, Object?>{
             'content': raw,
             'isSubscription': false,
           });
+          final importData = imported['data'] as Map? ?? const {};
+          final importedCount = (importData['imported'] as num?)?.toInt() ?? 0;
+          if (imported['ok'] == true && importedCount > 0 && !_manualDisconnect) {
+            _testing = true;
+            try {
+              await _smartConnect();
+            } finally {
+              _testing = false;
+            }
+          }
+          return imported;
         case 'openNativeApp':
           final runtime = _runtimeDirectory;
           final exe = runtime == null ? null : File(runtime.uri.resolve('v2rayN.exe').toFilePath());
           if (exe == null || !await exe.exists()) {
             return <String, Object?>{'ok': false, 'reason': 'native_advanced_ui_not_packaged'};
           }
+          _manualDisconnect = true;
           await shutdown();
           final nativeUi = await Process.start(exe.path, const <String>[], workingDirectory: exe.parent.path);
           await nativeUi.exitCode;
@@ -509,7 +545,12 @@ class WindowsNativeBridge {
     try {
       final status = await _request('GET', '/api/status');
       final statusData = status['data'] as Map? ?? const {};
-      if (status['ok'] != true || statusData['coreRunning'] == true) return;
+      if (status['ok'] != true) return;
+      if (statusData['coreRunning'] == true) {
+        _manualDisconnect = false;
+        return;
+      }
+      if (_manualDisconnect) return;
       final profiles = await _request('GET', '/api/profiles?subscriptionId=');
       final items = profiles['data'] as List? ?? const [];
       if (profiles['ok'] != true || items.isEmpty) return;
