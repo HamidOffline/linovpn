@@ -31,9 +31,9 @@ object CoreNativeManager {
     private var exitPort: Int? = null
 
     private val exitCallback = object : CoreCallbackHandler {
-        override fun startup(): Int = 0
-        override fun shutdown(): Int = 0
-        override fun onEmitStatus(level: Int, message: String): Int {
+        override fun startup(): Long = 0
+        override fun shutdown(): Long = 0
+        override fun onEmitStatus(level: Long, message: String?): Long {
             LogUtil.i(AppConfig.TAG, "Aether exit core [$level]: $message")
             return 0
         }
