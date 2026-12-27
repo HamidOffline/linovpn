@@ -19,6 +19,7 @@ android {
 // Preview identity is isolated from the installed production package.
 // This branch intentionally never uses production signing credentials.
 // API 36 is used in CI until the API 37 platform package is published.
+// Local release configuration continues to default to the project API 37 target.
     namespace = "com.v2ray.ang"
     compileSdk = providers.gradleProperty("LINO_COMPILE_SDK").orNull?.toInt() ?: 37
 
