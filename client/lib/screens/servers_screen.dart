@@ -1,4 +1,4 @@
-import 'package:flutter/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class ServersScreen extends StatelessWidget {
   const ServersScreen({super.key});
