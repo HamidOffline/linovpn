@@ -16,6 +16,7 @@ on:
       - nextgen/official-upstream-rebuild
     paths:
       - "app/**"
+      - "flutter_module/**"
       - "gradle/**"
       - "*.gradle.kts"
       - "gradle.properties"
