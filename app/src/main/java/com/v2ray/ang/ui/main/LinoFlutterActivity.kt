@@ -1,0 +1,249 @@
+package com.v2ray.ang.ui.main
+
+import android.content.Intent
+import android.net.VpnService
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import com.v2ray.ang.AngApplication
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.dto.entities.SubscriptionCache
+import com.v2ray.ang.dto.entities.SubscriptionItem
+import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.SettingsManager
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Flutter is the primary LinoVPN shell. All proxy parsing, profile storage, testing and
+ * tunnel lifecycle remain owned by the pinned v2rayNG native implementation.
+ */
+class LinoFlutterActivity : FlutterActivity() {
+    private val mainViewModel: MainViewModel by viewModels {
+        MainViewModel.Factory(
+            application as AngApplication,
+            MainRepository(application as AngApplication)
+        )
+    }
+
+    private var pendingConnectResult: MethodChannel.Result? = null
+
+    private val vpnPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { outcome ->
+            val callback = pendingConnectResult
+            pendingConnectResult = null
+            if (outcome.resultCode == RESULT_OK) {
+                LauncherManager.startService(this)
+                callback?.success(mapOf("ok" to true, "state" to "start_requested"))
+            } else {
+                callback?.success(mapOf("ok" to false, "reason" to "vpn_permission_denied"))
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        mainViewModel.onAction(MainAction.Initialize)
+        lifecycleScope.launch {
+            mainViewModel.autoConnectEvent.collect {
+                requestServiceStart(null)
+            }
+        }
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.linovpn/platform/v1"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getCapabilities" -> result.success(
+                    mapOf(
+                        "ok" to true,
+                        "platform" to "android",
+                        "nativeEngine" to "v2rayNG",
+                        "flutterEmbedded" to true,
+                        "protocolTypes" to com.v2ray.ang.enums.EConfigType.values().map { it.name }
+                    )
+                )
+                "getStatus" -> {
+                    val state = mainViewModel.uiState.value
+                    val guid = MmkvManager.getSelectServer().orEmpty()
+                    val profile = guid.takeIf { it.isNotBlank() }?.let(MmkvManager::decodeServerConfig)
+                    result.success(
+                        mapOf(
+                            "ok" to true,
+                            "running" to state.isRunning,
+                            "testing" to state.isTesting,
+                            "selectedGuid" to guid,
+                            "selectedName" to profile?.remarks.orEmpty(),
+                            "status" to state.status.toString()
+                        )
+                    )
+                }
+                "getServers" -> result.success(
+                    mapOf(
+                        "ok" to true,
+                        "servers" to MmkvManager.decodeAllServerList().distinct().mapNotNull { guid ->
+                            val profile = MmkvManager.decodeServerConfig(guid) ?: return@mapNotNull null
+                            mapOf(
+                                "guid" to guid,
+                                "name" to profile.remarks,
+                                "type" to profile.configType.name,
+                                "server" to profile.server.orEmpty(),
+                                "port" to profile.serverPort.orEmpty(),
+                                "delay" to (MmkvManager.decodeServerAffiliationInfo(guid)?.testDelayMillis ?: 0L)
+                            )
+                        }
+                    )
+                )
+                "getSubscriptions" -> result.success(
+                    mapOf(
+                        "ok" to true,
+                        "subscriptions" to MmkvManager.decodeSubscriptions().map { subscription ->
+                            mapOf(
+                                "id" to subscription.guid,
+                                "name" to subscription.subscription.remarks,
+                                "url" to subscription.subscription.url,
+                                "enabled" to subscription.subscription.enabled,
+                                "lastUpdated" to subscription.subscription.lastUpdated,
+                                "serverCount" to MmkvManager.decodeServerList(subscription.guid).size
+                            )
+                        }
+                    )
+                )
+                "addSubscription" -> {
+                    val url = call.argument<String>("url")?.trim().orEmpty()
+                    if (!isHttpUrl(url)) {
+                        result.success(mapOf("ok" to false, "reason" to "invalid_subscription_url"))
+                    } else {
+                        lifecycleScope.launch {
+                            try {
+                                val response = withContext(Dispatchers.IO) {
+                                    val item = SubscriptionItem().apply {
+                                        remarks = "LinoVPN"
+                                        this.url = url
+                                        enabled = true
+                                        autoUpdate = true
+                                        updateInterval = 60L
+                                    }
+                                    val id = MmkvManager.tryEncodeSubscription("", item, false)
+                                        ?: error("Subscription storage rejected the new entry")
+                                    val update = AngConfigManager.updateConfigViaSub(SubscriptionCache(id, item))
+                                    Triple(id, update.configCount, update.failureCount)
+                                }
+                                mainViewModel.onAction(MainAction.RefreshGroups)
+                                mainViewModel.subscriptionIdChanged(response.first)
+                                result.success(
+                                    mapOf(
+                                        "ok" to true,
+                                        "subscriptionId" to response.first,
+                                        "serverCount" to response.second,
+                                        "failedItems" to response.third
+                                    )
+                                )
+                            } catch (error: Exception) {
+                                result.error("SUBSCRIPTION_IMPORT_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                }
+                "refreshSubscriptions" -> {
+                    lifecycleScope.launch {
+                        try {
+                            val summary = withContext(Dispatchers.IO) {
+                                var updated = 0
+                                var failed = 0
+                                for (subscription in MmkvManager.decodeSubscriptions()) {
+                                    if (!subscription.subscription.enabled) continue
+                                    val update = AngConfigManager.updateConfigViaSub(subscription)
+                                    updated += update.configCount
+                                    failed += update.failureCount
+                                }
+                                updated to failed
+                            }
+                            mainViewModel.onAction(MainAction.RefreshGroups)
+                            result.success(mapOf("ok" to true, "serverCount" to summary.first, "failedItems" to summary.second))
+                        } catch (error: Exception) {
+                            result.error("SUBSCRIPTION_REFRESH_FAILED", error.message, null)
+                        }
+                    }
+                }
+                "importConfig" -> {
+                    val text = call.argument<String>("content")?.trim().orEmpty()
+                    if (text.isEmpty()) {
+                        result.success(mapOf("ok" to false, "reason" to "empty_content"))
+                    } else {
+                        mainViewModel.onAction(MainAction.OnboardingImport(text))
+                        result.success(mapOf("ok" to true, "state" to "import_queued"))
+                    }
+                }
+                "selectServer" -> {
+                    val guid = call.argument<String>("guid").orEmpty()
+                    if (MmkvManager.decodeServerConfig(guid) == null) {
+                        result.success(mapOf("ok" to false, "reason" to "profile_not_found"))
+                    } else {
+                        mainViewModel.updateSelectedGuid(guid)
+                        if (mainViewModel.uiState.value.isRunning) LauncherManager.restartService(this)
+                        result.success(mapOf("ok" to true, "selectedGuid" to guid))
+                    }
+                }
+                "connect" -> {
+                    val guid = MmkvManager.getSelectServer()
+                        ?: MmkvManager.decodeAllServerList().firstOrNull()
+                    if (guid.isNullOrBlank()) {
+                        result.success(mapOf("ok" to false, "reason" to "no_profiles"))
+                    } else {
+                        if (MmkvManager.getSelectServer() != guid) mainViewModel.updateSelectedGuid(guid)
+                        requestServiceStart(result)
+                    }
+                }
+                "smartConnect" -> {
+                    lifecycleScope.launch {
+                        mainViewModel.awaitInitialProfilePage()
+                        mainViewModel.smartPingAndConnect()
+                    }
+                    result.success(mapOf("ok" to true, "state" to "real_config_tests_started"))
+                }
+                "testAllServers" -> {
+                    mainViewModel.testAllRealPing(onlyTcp = false)
+                    result.success(mapOf("ok" to true, "state" to "real_config_tests_started"))
+                }
+                "disconnect" -> {
+                    LauncherManager.stopService(this)
+                    result.success(mapOf("ok" to true, "state" to "stop_requested"))
+                }
+                "openNativeApp" -> {
+                    startActivity(Intent(this, MainActivity::class.java))
+                    result.success(mapOf("ok" to true))
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun requestServiceStart(result: MethodChannel.Result?) {
+        if (SettingsManager.isVpnMode()) {
+            val permissionIntent = VpnService.prepare(this)
+            if (permissionIntent != null) {
+                if (result != null) pendingConnectResult = result
+                vpnPermissionLauncher.launch(permissionIntent)
+                return
+            }
+        }
+        LauncherManager.startService(this)
+        result?.success(mapOf("ok" to true, "state" to "start_requested"))
+    }
+
+    private fun isHttpUrl(value: String): Boolean {
+        val uri = runCatching { android.net.Uri.parse(value) }.getOrNull() ?: return false
+        return (uri.scheme == "https" || uri.scheme == "http") && !uri.host.isNullOrBlank()
+    }
+}
