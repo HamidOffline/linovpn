@@ -1,6 +1,7 @@
 import 'dart:io' as io;
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
+import '../services/qr_image_decoder.dart';
 import '../services/platform_bridge.dart';
 import 'package:flutter/services.dart';
 
@@ -93,6 +94,34 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
   }
 
+  Future<void> _pickQrImage() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      const group = XTypeGroup(
+        label: 'QR image',
+        extensions: <String>['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'],
+      );
+      final file = await openFile(acceptedTypeGroups: <XTypeGroup>[group]);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final content = await decodeQrImage(bytes);
+      if (content == null || content.trim().isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('کد QR معتبری در تصویر پیدا نشد.')),
+        );
+        return;
+      }
+      await widget.onImport(content);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('خواندن تصویر QR انجام نشد: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _pasteImport() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
@@ -141,12 +170,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         icon: const Icon(Icons.folder_open_rounded),
         label: const Text('انتخاب فایل کانفیگ'),
       ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _pickQrImage,
+        icon: const Icon(Icons.image_search_rounded),
+        label: const Text('وارد کردن QR از تصویر'),
+      ),
       if (io.Platform.isAndroid) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _busy ? null : _scanQr,
           icon: const Icon(Icons.qr_code_scanner_rounded),
-          label: const Text('اسکن QR یا انتخاب تصویر آن'),
+          label: const Text('اسکن QR با دوربین'),
         ),
       ],
       const SizedBox(height: 22),
