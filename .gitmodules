@@ -1,0 +1,6 @@
+[submodule "vendor/upstream-v2rayNG"]
+	path = vendor/upstream-v2rayNG
+	url = https://github.com/2dust/v2rayNG.git
+[submodule "vendor/upstream-v2rayN"]
+	path = vendor/upstream-v2rayN
+	url = https://github.com/2dust/v2rayN.git
