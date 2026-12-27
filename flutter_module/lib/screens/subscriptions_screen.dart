@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
@@ -45,6 +46,29 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     setState(() => _busy = false);
   }
 
+  Future<void> _pickConfigFile() async {
+    const group = XTypeGroup(
+      label: 'VPN configuration',
+      extensions: <String>['txt', 'json', 'conf', 'yaml', 'yml'],
+    );
+    final file = await openFile(acceptedTypeGroups: <XTypeGroup>[group]);
+    if (file == null) return;
+    try {
+      final content = await file.readAsString();
+      if (content.trim().isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('فایل انتخاب‌شده خالی است.')),
+        );
+        return;
+      }
+      await widget.onImport(content);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('خواندن فایل انجام نشد: $error')),
+      );
+    }
+  }
+
   Future<void> _pasteImport() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
@@ -86,6 +110,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         onPressed: _busy ? null : _pasteImport,
         icon: const Icon(Icons.content_paste_go_rounded),
         label: const Text('وارد کردن از کلیپ‌بورد'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _pickConfigFile,
+        icon: const Icon(Icons.folder_open_rounded),
+        label: const Text('انتخاب فایل کانفیگ'),
       ),
       const SizedBox(height: 22),
       for (final item in widget.subscriptions)
