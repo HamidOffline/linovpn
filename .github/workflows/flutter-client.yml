@@ -93,7 +93,15 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path client/assets/fonts | Out-Null
-          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -OutFile "client/assets/fonts/Vazirmatn-Regular.ttf" -MaximumRetryCount 5 -RetryIntervalSec 2
+          $fontPath = "client/assets/fonts/Vazirmatn-Regular.ttf"
+          $primary = "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf"
+          $fallback = "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf"
+          try {
+            Invoke-WebRequest -Uri $primary -OutFile $fontPath -MaximumRetryCount 5 -RetryIntervalSec 2
+          } catch {
+            Invoke-WebRequest -Uri $fallback -OutFile $fontPath -MaximumRetryCount 5 -RetryIntervalSec 2
+          }
+          if (!(Test-Path $fontPath) -or (Get-Item $fontPath).Length -eq 0) { throw "Vazirmatn font download failed." }
       - name: Resolve packages
         working-directory: client
         run: flutter pub get
