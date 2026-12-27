@@ -315,15 +315,19 @@ class WindowsNativeBridge {
   }
 
   Future<Map<String, Object?>> _smartConnect() async {
+    if (_manualDisconnect) return <String, Object?>{'ok': false, 'reason': 'user_disconnected'};
     final started = await _request('POST', '/api/speedtests',
         body: <String, Object?>{'action': 'realping'});
     if (started['ok'] != true) return started;
+    if (_manualDisconnect) return <String, Object?>{'ok': false, 'reason': 'user_disconnected'};
 
     List<Map> profiles = <Map>[];
     var lastSignature = '';
     var stableReads = 0;
     for (var attempt = 0; attempt < 60; attempt++) {
+      if (_manualDisconnect) return <String, Object?>{'ok': false, 'reason': 'user_disconnected'};
       await Future<void>.delayed(const Duration(seconds: 1));
+      if (_manualDisconnect) return <String, Object?>{'ok': false, 'reason': 'user_disconnected'};
       final response = await _request('GET', '/api/profiles?subscriptionId=');
       profiles = (response['data'] as List? ?? const []).whereType<Map>().toList();
       final signature = profiles.map((profile) =>
@@ -345,9 +349,11 @@ class WindowsNativeBridge {
     if (working.isEmpty) {
       return <String, Object?>{'ok': false, 'reason': 'no_reachable_profile'};
     }
+    if (_manualDisconnect) return <String, Object?>{'ok': false, 'reason': 'user_disconnected'};
     final bestId = working.first['indexId']?.toString() ?? '';
     final selected = await _request('POST', '/api/profiles/' + Uri.encodeComponent(bestId) + '/select');
     if (selected['ok'] != true) return selected;
+    if (_manualDisconnect) return <String, Object?>{'ok': false, 'reason': 'user_disconnected'};
     final connected = await _request('POST', '/api/core/start');
     return <String, Object?>{
       'ok': connected['ok'] == true,
