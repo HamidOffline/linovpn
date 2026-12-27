@@ -95,13 +95,19 @@ class _ShellScreenState extends State<ShellScreen> {
   ) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final result = await action();
+    Map<String, Object?> result;
+    try {
+      result = await action();
+    } catch (error) {
+      result = <String, Object?>{'ok': false, 'message': error.toString()};
+    }
     if (!mounted) return;
     setState(() => _busy = false);
+    final message = result['message']?.toString();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(result['ok'] == true
-          ? success
-          : (result['message']?.toString() ?? 'عملیات در موتور بومی انجام نشد.')),
+          ? (message?.isNotEmpty == true ? message! : success)
+          : (message?.isNotEmpty == true ? message! : 'عملیات در موتور بومی انجام نشد.')),
       behavior: SnackBarBehavior.floating,
     ));
     await _refresh();
