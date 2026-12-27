@@ -87,7 +87,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path client/assets/fonts | Out-Null
-          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -OutFile "client/assets/fonts/Vazirmatn-Regular.ttf"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -OutFile "client/assets/fonts/Vazirmatn-Regular.ttf" -MaximumRetryCount 5 -RetryIntervalSec 2
       - name: Resolve packages
         working-directory: client
         run: flutter pub get
