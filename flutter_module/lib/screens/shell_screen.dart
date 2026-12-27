@@ -33,6 +33,15 @@ class _ShellScreenState extends State<ShellScreen> {
   List<Map<String, Object?>> _servers = [];
   List<Map<String, Object?>> _subscriptions = [];
 
+  int get _selectedDelay {
+    for (final server in _servers) {
+      if (server['guid'] == _selectedGuid) {
+        return (server['delay'] as num?)?.toInt() ?? 0;
+      }
+    }
+    return 0;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -122,6 +131,7 @@ class _ShellScreenState extends State<ShellScreen> {
         busy: _busy,
         serverCount: _servers.length,
         selectedServer: _selectedName,
+        selectedDelay: _selectedDelay,
       ),
       ServersScreen(
         servers: _servers,
