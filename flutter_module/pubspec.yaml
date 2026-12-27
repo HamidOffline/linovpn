@@ -12,6 +12,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^5.0.0
 flutter:
+  module:
+    androidPackage: com.linovpn.linovpn_flutter
   uses-material-design: true
   fonts:
     - family: Vazirmatn
