@@ -34,6 +34,7 @@ class LinoStrings {
   String get noServers => isEnglish ? 'No servers have been imported yet.' : 'هنوز سروری وارد نشده است.';
   String get unnamedServer => isEnglish ? 'Unnamed server' : 'سرور بدون نام';
   String get nativeEngineServers => isEnglish ? 'servers from the native v2rayN engine' : 'سرور از موتور اصلی v2rayN';
+  String get subscriptionName => isEnglish ? 'Subscription' : 'اشتراک';
   String get noSubscriptions => isEnglish ? 'No subscriptions have been added yet.' : 'هنوز اشتراکی اضافه نشده است.';
   String get refreshAll => isEnglish ? 'Refresh all' : 'به‌روزرسانی همه';
   String get subscriptionDescription => isEnglish ? 'Add and sync subscriptions directly with the native engine.' : 'افزودن و همگام‌سازی مستقیم با مدیریت اشتراک موتور اصلی';
