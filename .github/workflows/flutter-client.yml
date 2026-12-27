@@ -163,7 +163,7 @@ jobs:
           # Use an explicit isolated destination to avoid runner-specific Program Files path redirection.
           $installRoot = Join-Path $env:RUNNER_TEMP "LinoVPN-Installer-Smoke-Install"
           if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
-          & $installer /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=""$installRoot""" "/LOG=$installLog"
+          & $installer /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installRoot" "/LOG=$installLog"
           if ($LASTEXITCODE -ne 0) { throw "Silent installer smoke test failed with exit code $LASTEXITCODE." }
           if (!(Test-Path (Join-Path $installRoot "LinoVPN.exe"))) {
             if (Test-Path $installLog) { Get-Content $installLog -Tail 100 }
