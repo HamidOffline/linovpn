@@ -151,6 +151,34 @@ jobs:
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler was not installed." }
           & $iscc "/DSourceDir=$release" "/DOutputDir=$packages" "installer/LinoVPN.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+
+          $portableSmoke = Join-Path $env:TEMP "LinoVPN-Portable-Smoke"
+          if (Test-Path $portableSmoke) { Remove-Item $portableSmoke -Recurse -Force }
+          Expand-Archive -Path "$packages/LinoVPN-Windows-x64-Portable.zip" -DestinationPath $portableSmoke -Force
+          if (!(Test-Path (Join-Path $portableSmoke "LinoVPN.exe"))) { throw "Portable ZIP is missing LinoVPN.exe." }
+          if (!(Test-Path (Join-Path $portableSmoke "native/v2rayN.WebAPI.exe"))) { throw "Portable ZIP is missing the upstream WebAPI runtime." }
+          if (!(Test-Path (Join-Path $portableSmoke "native/LinoRuntimeSupervisor.exe"))) { throw "Portable ZIP is missing the runtime supervisor." }
+
+          $installer = Join-Path $packages "LinoVPN-Setup-x64.exe"
+          $installRoot = Join-Path $env:TEMP "LinoVPN-Installer-Smoke"
+          if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
+          & $installer /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installRoot"
+          if ($LASTEXITCODE -ne 0) { throw "Silent installer smoke test failed with exit code $LASTEXITCODE." }
+          if (!(Test-Path (Join-Path $installRoot "LinoVPN.exe"))) { throw "Installed package is missing LinoVPN.exe." }
+          $uninstaller = Join-Path $installRoot "unins000.exe"
+          if (!(Test-Path $uninstaller)) { throw "Installed package is missing its uninstaller." }
+          & $uninstaller /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          if ($LASTEXITCODE -ne 0) { throw "Silent uninstaller smoke test failed with exit code $LASTEXITCODE." }
+
+          $checksumFiles = @(
+            (Join-Path $packages "LinoVPN-Windows-x64-Portable.zip"),
+            (Join-Path $packages "LinoVPN-Setup-x64.exe")
+          )
+          $checksumLines = foreach ($file in $checksumFiles) {
+            $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $([System.IO.Path]::GetFileName($file))"
+          }
+          $checksumLines | Set-Content -Path (Join-Path $packages "SHA256SUMS.txt") -Encoding ascii
           Get-ChildItem $packages | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
@@ -158,6 +186,7 @@ jobs:
           path: |
             artifacts/packages/LinoVPN-Windows-x64-Portable.zip
             artifacts/packages/LinoVPN-Setup-x64.exe
+            artifacts/packages/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
