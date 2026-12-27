@@ -25,6 +25,7 @@ class LinoTheme {
     );
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Vazirmatn',
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: brightness == Brightness.dark
