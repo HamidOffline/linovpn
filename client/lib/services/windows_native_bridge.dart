@@ -302,8 +302,9 @@ class WindowsNativeBridge {
     await _syncRuntimeFiles(packagedNativeDirectory, runtimeDirectory);
     _runtimeDirectory = runtimeDirectory;
     final executable = File(runtimeDirectory.uri.resolve('v2rayN.WebAPI.exe').toFilePath());
-    if (!await executable.exists()) {
-      throw StateError('The bundled v2rayN.WebAPI runtime is missing: ' + executable.path);
+    final supervisor = File(runtimeDirectory.uri.resolve('LinoRuntimeSupervisor.exe').toFilePath());
+    if (!await executable.exists() || !await supervisor.exists()) {
+      throw StateError('The bundled upstream runtime or its supervisor is missing.');
     }
 
     final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -314,8 +315,8 @@ class WindowsNativeBridge {
 
     _baseUrl = 'http://127.0.0.1:' + port.toString();
     final process = await Process.start(
-      executable.path,
-      <String>['--urls', _baseUrl!],
+      supervisor.path,
+      <String>[pid.toString(), executable.path, '--urls', _baseUrl!],
       workingDirectory: runtimeDirectory.path,
       environment: <String, String>{
         'V2RAYN_WEB_API_KEY': key,
@@ -425,10 +426,16 @@ class WindowsNativeBridge {
     try {
       await _request('POST', '/api/core/stop');
       await _request('POST', '/api/auth/logout');
+      process.stdin.writeln('stop');
+      await process.stdin.flush();
+      await process.exitCode.timeout(const Duration(seconds: 10));
     } catch (_) {
-      // The process may already be shutting down.
+      try {
+        await Process.run('taskkill', <String>['/PID', process.pid.toString(), '/T', '/F']);
+      } catch (_) {
+        process.kill();
+      }
     }
-    process.kill();
     _process = null;
     _sessionToken = null;
     _testing = false;
