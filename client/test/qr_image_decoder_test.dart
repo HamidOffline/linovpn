@@ -8,18 +8,24 @@ import 'package:zxing2/qrcode.dart';
 void main() {
   test('decodes a QR image payload without blocking the UI isolate', () async {
     const payload = 'vless://test-profile@vpn.example:443';
-    final matrix = QRCodeWriter().encode(
-      payload,
-      BarcodeFormat.qrCode,
-      240,
-      240,
+    final matrix = Encoder.encode(payload, ErrorCorrectionLevel.h).matrix!;
+    const scale = 6;
+    final qrImage = img.Image(
+      width: matrix.width * scale,
+      height: matrix.height * scale,
     );
-    final qrImage = img.Image(width: matrix.width, height: matrix.height);
     img.fill(qrImage, color: img.ColorRgb8(255, 255, 255));
     for (var x = 0; x < matrix.width; x++) {
       for (var y = 0; y < matrix.height; y++) {
-        if (matrix.get(x, y)) {
-          qrImage.setPixelRgb(x, y, 0, 0, 0);
+        if (matrix.get(x, y) == 1) {
+          img.fillRect(
+            qrImage,
+            x1: x * scale,
+            y1: y * scale,
+            x2: x * scale + scale - 1,
+            y2: y * scale + scale - 1,
+            color: img.ColorRgb8(0, 0, 0),
+          );
         }
       }
     }
