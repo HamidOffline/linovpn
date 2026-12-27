@@ -40,7 +40,6 @@ class PlatformBridge {
   static Future<Map<String, Object?>> scanQr() => invoke('scanQr');
   static Future<Map<String, Object?>> getCapabilities() => invoke('getCapabilities');
   static Future<Map<String, Object?>> getStatus() => invoke('getStatus');
-  static Future<Map<String, Object?>> scanQr() => invoke('scanQr');
   static Future<Map<String, Object?>> getServers() => invoke('getServers');
   static Future<Map<String, Object?>> getSubscriptions() => invoke('getSubscriptions');
   static Future<Map<String, Object?>> connect() => invoke('connect');
