@@ -34,7 +34,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          working-directory: client
       - name: Generate Android host project if absent
         working-directory: client
         run: flutter create --platforms=android --org com.linovpn --project-name linovpn_client --no-pub .
