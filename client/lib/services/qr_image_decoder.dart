@@ -13,7 +13,8 @@ Future<String?> decodeQrImage(Uint8List bytes) {
 
 String? _decodeQrImageInIsolate(Uint8List bytes) {
   try {
-    final decoded = img.decodeImage(bytes);
+    img.Decoder.defaultMaxPixels = 25 * 1024 * 1024;
+    final decoded = img.decodeImage(bytes, frame: 0);
     if (decoded == null) return null;
     final rgba = decoded.convert(numChannels: 4);
     final pixels = rgba
