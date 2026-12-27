@@ -14,6 +14,8 @@ on:
       - nextgen/official-upstream-rebuild
     paths:
       - "client/**"
+      - "vendor/upstream-v2rayN/**"
+      - ".gitmodules"
       - ".github/workflows/flutter-client.yml"
   workflow_dispatch:
 
@@ -43,11 +45,6 @@ jobs:
         run: |
           mkdir -p client/assets/fonts
           curl --fail --location "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -o client/assets/fonts/Vazirmatn-Regular.ttf
-      - name: Bundle pinned Vazirmatn font
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path client/assets/fonts | Out-Null
-          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -OutFile "client/assets/fonts/Vazirmatn-Regular.ttf"
       - name: Resolve packages
         working-directory: client
         run: flutter pub get
@@ -82,6 +79,11 @@ jobs:
         working-directory: client
         shell: pwsh
         run: flutter create --platforms=windows --org com.linovpn --project-name linovpn_client --no-pub .
+      - name: Bundle pinned Vazirmatn font
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path client/assets/fonts | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rastikerdar/vazirmatn/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Regular.ttf" -OutFile "client/assets/fonts/Vazirmatn-Regular.ttf"
       - name: Resolve packages
         working-directory: client
         run: flutter pub get
