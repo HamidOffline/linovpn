@@ -374,6 +374,7 @@ class WindowsNativeBridge {
     if (statusData['xrayAvailable'] != true) {
       final update = await _request('POST', '/api/core/xray/update?useProxy=false');
       if (update['ok'] != true) {
+        await shutdown();
         throw StateError('The Xray core is missing and its first-run installation could not be started.');
       }
       final updateDeadline = DateTime.now().add(const Duration(minutes: 2));
@@ -388,6 +389,7 @@ class WindowsNativeBridge {
         }
       }
       if (!xrayReady) {
+        await shutdown();
         throw TimeoutException('The Xray core did not become available after its first-run installation.');
       }
     }
