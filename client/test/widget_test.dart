@@ -25,6 +25,8 @@ void main() {
         selectedDelay: 42,
       ),
     ));
+    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await tester.pumpAndSettle();
     expect(find.text('42 ms'), findsOneWidget);
   });
 }
