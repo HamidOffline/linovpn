@@ -16,6 +16,12 @@ class WindowsNativeBridge {
   Directory? _runtimeDirectory;
   bool _testing = false;
   bool _autoConnectStarted = false;
+  bool _manualDisconnect = false;
+  bool _recovering = false;
+  bool _lastCoreRunning = false;
+  DateTime? _lastHealthCheck;
+  DateTime? _lastRecovery;
+  DateTime? _suppressFailoverUntil;
   String? _sessionToken;
   Future<void>? _starting;
 
@@ -38,11 +44,24 @@ class WindowsNativeBridge {
         case 'getStatus':
           final response = await _request('GET', '/api/status');
           final data = response['data'] as Map? ?? const {};
+          final running = data['coreRunning'] == true;
+          final profileId = data['currentProfileId']?.toString() ?? '';
+          final now = DateTime.now();
+          if (_lastCoreRunning && !running && !_manualDisconnect
+              && (_suppressFailoverUntil == null || now.isAfter(_suppressFailoverUntil!))) {
+            unawaited(_recoverUnexpectedStop());
+          }
+          _lastCoreRunning = running;
+          if (running && profileId.isNotEmpty && !_testing && !_manualDisconnect && !_recovering
+              && (_lastHealthCheck == null || now.difference(_lastHealthCheck!) >= const Duration(seconds: 45))) {
+            _lastHealthCheck = now;
+            unawaited(_checkActiveProfile(profileId));
+          }
           return <String, Object?>{
             'ok': response['ok'] == true,
-            'running': data['coreRunning'] == true,
+            'running': running,
             'testing': _testing,
-            'selectedGuid': data['currentProfileId']?.toString() ?? '',
+            'selectedGuid': profileId,
             'selectedName': data['currentProfileName']?.toString() ?? '',
             'status': data['runtimeState']?.toString() ?? 'stopped',
             'traffic': data['traffic'],
@@ -129,6 +148,7 @@ class WindowsNativeBridge {
           final wasRunning = (status['data'] as Map? ?? const {})['coreRunning'] == true;
           final selected = await _request('POST', '/api/profiles/' + Uri.encodeComponent(id) + '/select');
           if (selected['ok'] != true || !wasRunning) return selected;
+          _suppressFailoverUntil = DateTime.now().add(const Duration(seconds: 15));
           final restarted = await _request('POST', '/api/core/restart');
           if (restarted['ok'] == true) return selected;
           return <String, Object?>{
@@ -138,6 +158,7 @@ class WindowsNativeBridge {
             'selectedGuid': id,
           };
         case 'connect':
+          _manualDisconnect = false;
           final status = await _request('GET', '/api/status');
           if (status['ok'] != true) return status;
           final data = status['data'] as Map? ?? const {};
@@ -152,6 +173,10 @@ class WindowsNativeBridge {
           }
           return await _request('POST', '/api/core/start');
         case 'disconnect':
+          _manualDisconnect = true;
+          _testing = false;
+          await _request('DELETE', '/api/speedtests');
+          await _request('POST', '/api/latency/stop');
           return await _request('POST', '/api/core/stop');
         case 'testAllServers':
           _testing = true;
@@ -163,6 +188,7 @@ class WindowsNativeBridge {
           }
           return testResult;
         case 'smartConnect':
+          _manualDisconnect = false;
           _testing = true;
           try {
             return await _smartConnect();
@@ -194,6 +220,60 @@ class WindowsNativeBridge {
       }
     } catch (error) {
       return <String, Object?>{'ok': false, 'reason': 'native_runtime_error', 'message': error.toString()};
+    }
+  }
+
+  Future<void> _checkActiveProfile(String profileId) async {
+    if (_testing || _manualDisconnect || _recovering) return;
+    try {
+      final started = await _request(
+        'POST',
+        '/api/profiles/' + Uri.encodeComponent(profileId) + '/latency',
+      );
+      if (started['ok'] != true) return;
+      _testing = true;
+      for (var attempt = 0; attempt < 15; attempt++) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        if (_manualDisconnect || _recovering) return;
+        final response = await _request('GET', '/api/profiles?subscriptionId=');
+        final profiles = (response['data'] as List? ?? const []).whereType<Map>();
+        Map? current;
+        for (final profile in profiles) {
+          if (profile['indexId']?.toString() == profileId) {
+            current = profile;
+            break;
+          }
+        }
+        if (current == null) return;
+        final delay = (current['delay'] as num?)?.toInt() ?? 0;
+        if (delay != 0) {
+          if (delay < 0) await _recoverUnexpectedStop();
+          return;
+        }
+      }
+      await _recoverUnexpectedStop();
+    } catch (error) {
+      _addLog('Active profile health check failed: $error');
+    } finally {
+      if (!_recovering) _testing = false;
+    }
+  }
+
+  Future<void> _recoverUnexpectedStop() async {
+    if (_recovering || _manualDisconnect) return;
+    final now = DateTime.now();
+    if (_lastRecovery != null && now.difference(_lastRecovery!) < const Duration(seconds: 30)) return;
+    _lastRecovery = now;
+    _recovering = true;
+    _testing = true;
+    try {
+      _addLog('Active tunnel health failed; searching for the best reachable profile.');
+      await _smartConnect();
+    } catch (error) {
+      _addLog('Automatic failover failed: $error');
+    } finally {
+      _testing = false;
+      _recovering = false;
     }
   }
 
