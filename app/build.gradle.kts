@@ -18,9 +18,9 @@ android {
 // LinoVPN Android host: upstream Kotlin engine retained; Flutter preview builds separately.
 // Preview identity is isolated from the installed production package.
 // This branch intentionally never uses production signing credentials.
-// CI pins Android API 37.0 and Build Tools 37.0.0 explicitly.
+// CI pins Android API 36 and Build Tools 36.0.0 explicitly.
     namespace = "com.v2ray.ang"
-    compileSdk = providers.gradleProperty("LINO_COMPILE_SDK").orNull?.toInt() ?: 37
+    compileSdk = providers.gradleProperty("LINO_COMPILE_SDK").orNull?.toInt() ?: 36
 
     signingConfigs {
         create("release") {
@@ -37,7 +37,7 @@ android {
     defaultConfig {
         applicationId = "com.linovpn.pro"
         minSdk = 24
-        targetSdk = providers.gradleProperty("LINO_TARGET_SDK").orNull?.toInt() ?: 37
+        targetSdk = providers.gradleProperty("LINO_TARGET_SDK").orNull?.toInt() ?: 36
         versionCode = 40000
         versionName = "4.0.0"
 
