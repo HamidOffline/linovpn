@@ -74,6 +74,7 @@ class WindowsNativeBridge {
           _lastRuntimeState = data['runtimeState']?.toString() ?? 'stopped';
           _lastTraffic = data['traffic'];
           if (running && profileId.isNotEmpty && !_testing && !_manualDisconnect && !_recovering
+              && (_suppressFailoverUntil == null || now.isAfter(_suppressFailoverUntil!))
               && (_lastHealthCheck == null || now.difference(_lastHealthCheck!) >= const Duration(seconds: 45))) {
             _lastHealthCheck = now;
             unawaited(_checkActiveProfile(profileId));
