@@ -310,7 +310,7 @@ class LinoFlutterActivity : FlutterActivity() {
                 }
                 "disconnect" -> {
                     manualDisconnectRequested = true
-                    mainViewModel.cancelAllPing()
+                    mainViewModel.cancelSmartConnect()
                     LauncherManager.stopService(this)
                     result.success(mapOf("ok" to true, "state" to "stop_requested"))
                 }
