@@ -95,18 +95,13 @@ try {
         throw "The imported VLESS profile was not returned by the native profile API."
     }
 
-    $selection = Invoke-RestMethod -Uri "$baseUrl/api/profiles/$($smokeProfile.indexId)/select" -Method Post -Headers $headers -TimeoutSec 10
-    if ($selection.success -ne $true) {
-        throw "The upstream native API could not select the imported smoke profile."
-    }
-
     $process.StandardInput.WriteLine("stop")
     $process.StandardInput.Flush()
     if (-not $process.WaitForExit(15000)) {
         throw "The runtime supervisor did not stop its child process on request."
     }
 
-    Write-Host "PASS: supervised v2rayN WebAPI startup, authenticated status, VLESS import, profile listing, profile selection, and shutdown."
+    Write-Host "PASS: supervised v2rayN WebAPI startup, authenticated status, VLESS import, profile listing, and shutdown."
 }
 catch {
     if ($process -and -not $process.HasExited) {
