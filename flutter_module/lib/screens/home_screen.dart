@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../lino_strings.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -27,6 +28,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strings = LinoStrings.of(context);
     final accent = theme.colorScheme.primary;
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
@@ -43,11 +45,11 @@ class HomeScreen extends StatelessWidget {
               child: Icon(Icons.bolt_rounded, color: accent, size: 28),
             ),
             const SizedBox(width: 12),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('LinoVPN', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-                Text('اتصال هوشمند و امن', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                const Text('LinoVPN', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                Text(strings.secureSmartConnection, style: const TextStyle(color: Colors.grey, fontSize: 12)),
               ],
             ),
             const Spacer(),
@@ -79,9 +81,9 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('وضعیت اتصال', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text(strings.connectionStatus, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const Spacer(),
-                Text(testing ? 'در حال تست' : (connected ? 'متصل' : 'قطع'), style: TextStyle(
+                Text(testing ? strings.testing : (connected ? strings.connected : strings.disconnected), style: TextStyle(
                   color: testing ? Colors.amber : (connected ? const Color(0xFF39C98A) : Colors.orange),
                   fontWeight: FontWeight.w700,
                 )),
@@ -109,12 +111,12 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               Center(child: Text(
-                testing ? 'در حال بررسی سرورها…' : (connected ? 'اتصال برقرار است' : 'هنوز متصل نیستید'),
+                testing ? strings.checkingServers : (connected ? strings.connectionEstablished : strings.notConnected),
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
               )),
               const SizedBox(height: 6),
               Center(child: Text(
-                selectedServer.isEmpty ? 'یک سرور انتخاب کنید یا اتصال هوشمند را بزنید.' : selectedServer,
+                selectedServer.isEmpty ? strings.selectServerHint : selectedServer,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.grey, fontSize: 12),
               )),
@@ -124,7 +126,7 @@ class HomeScreen extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: busy || testing ? null : (connected ? onDisconnect : onConnect),
                   icon: Icon(connected ? Icons.power_settings_new_rounded : Icons.bolt_rounded),
-                  label: Text(busy ? 'در حال اجرا…' : (connected ? 'قطع اتصال' : 'اتصال')),
+                  label: Text(busy ? strings.running : (connected ? strings.disconnect : strings.connect)),
                 ),
               ),
               const SizedBox(height: 10),
@@ -133,23 +135,23 @@ class HomeScreen extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: busy || testing ? null : onSmartConnect,
                   icon: const Icon(Icons.auto_awesome_rounded),
-                  label: const Text('پیدا کردن و اتصال به بهترین سرور'),
+                  label: Text(strings.findBestServer),
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 22),
-        const Text('نمای کلی', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(strings.overview, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _MetricCard(icon: Icons.dns_rounded, title: 'سرورها', value: serverCount.toString(), subtitle: 'پروفایل‌های واردشده')),
+          Expanded(child: _MetricCard(icon: Icons.dns_rounded, title: strings.servers, value: serverCount.toString(), subtitle: strings.importedProfiles)),
           const SizedBox(width: 12),
           Expanded(child: _MetricCard(
             icon: Icons.speed_rounded,
-            title: 'تأخیر',
-            value: selectedDelay > 0 ? '$selectedDelay ms' : '—',
-            subtitle: selectedDelay > 0 ? 'آخرین تست واقعی' : 'هنوز تست نشده',
+            title: strings.latency,
+            value: selectedDelay > 0 ? strings.latencyValue(selectedDelay) : '—',
+            subtitle: selectedDelay > 0 ? strings.lastRealTest : strings.notTested,
           )),
         ]),
       ],
