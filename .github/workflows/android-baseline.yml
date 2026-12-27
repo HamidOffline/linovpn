@@ -1,0 +1,73 @@
+name: Android baseline CI
+
+on:
+  push:
+    branches:
+      - nextgen/official-upstream-rebuild
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-baseline.yml"
+  pull_request:
+    branches:
+      - nextgen/official-upstream-rebuild
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-baseline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-debug:
+    name: Android debug build and unit tests (legacy baseline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run existing Android unit tests
+        run: ./gradlew --no-daemon testPlaystoreDebugUnitTest
+
+      - name: Assemble Play Store debug APK
+        run: ./gradlew --no-daemon assemblePlaystoreDebug
+
+      - name: Assemble F-Droid debug APK
+        run: ./gradlew --no-daemon assembleFdroidDebug
+
+      - name: Upload debug APKs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linovpn-android-legacy-debug-apks
+          path: |
+            app/build/outputs/apk/playstore/debug/*.apk
+            app/build/outputs/apk/fdroid/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
