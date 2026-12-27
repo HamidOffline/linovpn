@@ -11,7 +11,6 @@ class WindowsNativeBridge {
   final List<String> _recentLogs = <String>[];
   Process? _process;
   String? _baseUrl;
-  String? _managementKey;
   String? _sessionToken;
   Future<void>? _starting;
 
@@ -227,7 +226,6 @@ class WindowsNativeBridge {
     await dataDirectory.create(recursive: true);
 
     _baseUrl = 'http://127.0.0.1:' + port.toString();
-    _managementKey = key;
     final process = await Process.start(
       executable.path,
       <String>['--urls', _baseUrl!],
@@ -253,9 +251,6 @@ class WindowsNativeBridge {
     final deadline = DateTime.now().add(const Duration(seconds: 60));
     var healthy = false;
     while (DateTime.now().isBefore(deadline)) {
-      if (process.exitCode != Future<int>.value(-1)) {
-        // The health probe below is authoritative; this branch only keeps startup bounded.
-      }
       try {
         final response = await _sendRaw('GET', '/api/health');
         if (response.statusCode >= 200 && response.statusCode < 300) {
