@@ -38,8 +38,8 @@ android {
         applicationId = "com.linovpn.pro"
         minSdk = 24
         targetSdk = providers.gradleProperty("LINO_TARGET_SDK").orNull?.toInt() ?: 37
-        versionCode = 306
-        versionName = "3.0.6"
+        versionCode = 40000
+        versionName = "4.0.0"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
