@@ -1,4 +1,4 @@
-name: Native Windows upstream build
+name: Native Windows upstream build (pinned revision)
 
 on:
   push:
