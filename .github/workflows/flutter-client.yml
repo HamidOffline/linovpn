@@ -114,6 +114,8 @@ jobs:
           Copy-Item "artifacts/native-webapi/*" $native -Recurse -Force
           Copy-Item "artifacts/native-ui/*" $native -Recurse -Force
           Copy-Item "artifacts/native-supervisor/*" $native -Recurse -Force
+          Get-ChildItem -Path $native -Recurse -File -Filter "*.pdb" | Remove-Item -Force
+          Rename-Item "client/build/windows/x64/runner/Release/linovpn_client.exe" "LinoVPN.exe"
       - name: Smoke test supervised upstream native runtime
         shell: pwsh
         run: ./scripts/windows-runtime-smoke.ps1
