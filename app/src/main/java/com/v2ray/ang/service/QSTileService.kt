@@ -13,15 +13,35 @@ import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.handler.AppLocaleManager
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.SoftReference
+import java.util.concurrent.atomic.AtomicBoolean
 
 class QSTileService : TileService() {
 
+    private val tileScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val isSmartConnecting = AtomicBoolean(false)
+
     override fun attachBaseContext(newBase: Context?) {
         super.attachBaseContext(newBase?.let(AppLocaleManager::localizedContext))
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        tileScope.cancel()
     }
 
     /**
@@ -81,7 +101,56 @@ class QSTileService : TileService() {
         super.onClick()
         when (qsTile.state) {
             Tile.STATE_INACTIVE -> {
-                LauncherManager.startServiceFromToggle(this)
+                if (!isSmartConnecting.compareAndSet(false, true)) return
+                qsTile?.label = getString(R.string.lino_smart_pinging)
+                qsTile?.updateTile()
+
+                tileScope.launch {
+                    try {
+                        val currentGuid = MmkvManager.getSelectServer()
+                        val activeGroupId = currentGuid
+                            ?.let { MmkvManager.decodeServerConfig(it)?.subscriptionId }
+                            .orEmpty()
+
+                        val allGuids = MmkvManager.decodeServerList(activeGroupId)
+                        val candidates = allGuids.mapNotNull { guid ->
+                            val cfg = MmkvManager.decodeServerConfig(guid) ?: return@mapNotNull null
+                            val host = cfg.server?.trim().orEmpty()
+                            val port = cfg.serverPort?.toIntOrNull() ?: 0
+                            if (host.isEmpty() || port <= 0) null else Triple(guid, host, port)
+                        }.take(24)
+
+                        val bestGuid = if (candidates.isNotEmpty()) {
+                            withTimeoutOrNull(4500L) {
+                                candidates.map { (guid, host, port) ->
+                                    async {
+                                        val delay = SpeedtestManager.socketConnectTime(host, port, 1500)
+                                        if (delay > 0) {
+                                            MmkvManager.encodeServerTestDelayMillis(guid, delay)
+                                        }
+                                        guid to delay
+                                    }
+                                }.awaitAll()
+                                    .filter { it.second > 0 }
+                                    .minByOrNull { it.second }
+                                    ?.first
+                            }
+                        } else {
+                            null
+                        }
+
+                        if (!bestGuid.isNullOrEmpty()) {
+                            MmkvManager.setSelectServer(bestGuid)
+                        }
+                    } catch (e: Exception) {
+                        LogUtil.e(AppConfig.TAG, "QSTile smart ping failed", e)
+                    } finally {
+                        isSmartConnecting.set(false)
+                        withContext(Dispatchers.Main) {
+                            LauncherManager.startServiceFromToggle(this@QSTileService)
+                        }
+                    }
+                }
             }
 
             Tile.STATE_ACTIVE -> {

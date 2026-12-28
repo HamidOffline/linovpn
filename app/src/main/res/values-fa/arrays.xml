@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string-array name="language_select">
-        <item>خودکار</item>
-        <item>انگلیسی</item>
-        <item>فارسی</item>
-    </string-array>
-</resources>

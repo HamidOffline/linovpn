@@ -79,8 +79,6 @@ object UpdateCheckerManager {
     }
 
     private fun compareVersions(version1: String, version2: String): Int {
-        // Compare all numeric segments so suffixed tags like "2.3.2-P1" work:
-        // "2.3.2-P1" -> [2,3,2,1], "2.3.2" -> [2,3,2], "2.3.2-P2" > "2.3.2-P1" > "2.3.2"
         val numberRegex = Regex("\\d+")
         val v1 = numberRegex.findAll(version1).map { it.value.toInt() }.toList()
         val v2 = numberRegex.findAll(version2).map { it.value.toInt() }.toList()
@@ -94,13 +92,15 @@ object UpdateCheckerManager {
     }
 
     private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
-        val apkAssets = release.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
-        val exactAbi = apkAssets.firstOrNull {
-            it.name.contains(abi, ignoreCase = true) && !it.name.contains("fdroid", ignoreCase = true)
+        val fDroid = "fdroid"
+        val isFdroidBuild = BuildConfig.APPLICATION_ID.contains(fDroid, ignoreCase = true)
+        val apkAssets = release.assets.filter {
+            it.name.endsWith(".apk", ignoreCase = true) &&
+                (if (isFdroidBuild) it.name.contains(fDroid, ignoreCase = true) else !it.name.contains(fDroid, ignoreCase = true))
         }
-        val universal = apkAssets.firstOrNull {
-            it.name.contains("universal", ignoreCase = true)
-        }
+
+        val exactAbi = apkAssets.firstOrNull { it.name.contains(abi, ignoreCase = true) }
+        val universal = apkAssets.firstOrNull { it.name.contains("universal", ignoreCase = true) }
         val anyApk = apkAssets.firstOrNull()
 
         return (exactAbi ?: universal ?: anyApk)?.browserDownloadUrl

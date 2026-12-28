@@ -27,6 +27,8 @@ import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.enums.BalancerStrategyType
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -285,7 +287,11 @@ object MmkvManager {
         if (json.isNullOrBlank()) {
             return null
         }
-        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)
+        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.apply {
+            if (configType == EConfigType.POLICYGROUP) {
+                policyGroupType = BalancerStrategyType.normalizeStoredValue(policyGroupType)
+            }
+        }
     }
 
 
@@ -777,23 +783,15 @@ object MmkvManager {
     fun decodeSubscriptions(): List<SubscriptionCache> {
         initSubsList()
 
-        val regular = mutableListOf<SubscriptionCache>()
-        var defaultSub: SubscriptionCache? = null
+        val subscriptions = mutableListOf<SubscriptionCache>()
         decodeSubsList().forEach { key ->
             val json = subStorage.decodeString(key)
             if (!json.isNullOrBlank()) {
                 val item = JsonUtil.fromJsonSafe(json, SubscriptionItem::class.java) ?: SubscriptionItem()
-                val cache = SubscriptionCache(key, item)
-                if (key == DEFAULT_SUBSCRIPTION_ID) {
-                    defaultSub = cache
-                } else {
-                    regular.add(cache)
-                }
+                subscriptions.add(SubscriptionCache(key, item))
             }
         }
-        // Keep all real subscriptions neatly together in order, with Default cleanly at the end
-        defaultSub?.let { regular.add(it) }
-        return regular
+        return subscriptions
     }
 
     /**
@@ -813,17 +811,7 @@ object MmkvManager {
                 return@withProfileIndexLock null
             }
             val subsList = decodeSubsList().ifEmpty { subStorage.allKeys()?.filter { it != key }?.toMutableList() ?: mutableListOf() }
-            val updatedList = if (key in subsList) {
-                subsList
-            } else if (listFirst) {
-                listOf(key) + subsList
-            } else if (key != DEFAULT_SUBSCRIPTION_ID && subsList.contains(DEFAULT_SUBSCRIPTION_ID)) {
-                val withoutDefault = subsList.filter { it != DEFAULT_SUBSCRIPTION_ID }
-                withoutDefault + key + DEFAULT_SUBSCRIPTION_ID
-            } else {
-                subsList + key
-            }
-            if (key !in subsList && !mainStorage.encode(KEY_SUB_IDS, JsonUtil.toJson(updatedList))) {
+            if (key !in subsList && !mainStorage.encode(KEY_SUB_IDS, JsonUtil.toJson(if (listFirst) listOf(key) + subsList else subsList + key))) {
                 LogUtil.e(TAG, "MmkvManager: the storage refused the subscription list with $key")
                 if (previous == null) {
                     subStorage.removeValueForKey(key)
@@ -1035,9 +1023,9 @@ object MmkvManager {
      * @param assetid The asset ID.
      * @param assetItem The asset item.
      */
-    fun encodeAsset(assetid: String, assetItem: AssetUrlItem) {
+    fun encodeAsset(assetid: String, assetItem: AssetUrlItem): Boolean {
         val key = assetid.ifBlank { Utils.getUuid() }
-        assetStorage.encode(key, JsonUtil.toJson(assetItem))
+        return assetStorage.encode(key, JsonUtil.toJson(assetItem))
     }
 
     /**
@@ -1070,6 +1058,7 @@ object MmkvManager {
      * Encodes the routing rulesets.
      *
      * @param rulesetList The list of routing rulesets.
+     * @return Whether the encoding was successful.
      */
     fun encodeRoutingRulesets(rulesetList: MutableList<RulesetItem>?): Boolean {
         return if (rulesetList.isNullOrEmpty())

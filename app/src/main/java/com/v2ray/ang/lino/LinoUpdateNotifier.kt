@@ -13,7 +13,7 @@ import androidx.core.content.ContextCompat
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.ui.checkupdate.CheckUpdateActivity
+import com.v2ray.ang.ui.mobile.CheckUpdateActivity
 
 object LinoUpdateNotifier {
 

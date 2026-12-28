@@ -73,8 +73,6 @@ object LauncherManager {
     internal fun hasUsableServer(config: ProfileItem): Boolean =
         config.configType.isComplexType()
             || config.configType == EConfigType.AETHER
-            || config.configType == EConfigType.UNBAR
-            || config.configType == EConfigType.SLIPNET
             || Utils.isPureIpAddress(config.server.orEmpty())
             || Utils.isValidUrl(config.server)
 

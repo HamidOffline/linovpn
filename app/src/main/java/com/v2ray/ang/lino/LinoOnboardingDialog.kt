@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.util.Utils
 
 @Composable
@@ -47,7 +48,7 @@ fun LinoOnboardingDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val isDark = com.v2ray.ang.ui.compose.LocalDarkTheme.current
+                val isDark = LocalDarkTheme.current
                 Image(
                     painter = painterResource(
                         if (isDark) R.drawable.ic_lino_logo_dark else R.drawable.ic_lino_logo_light

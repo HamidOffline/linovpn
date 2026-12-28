@@ -32,17 +32,6 @@ class CoreOutboundBuilderTest {
         ProfileItem.create(EConfigType.VLESS).apply { dialMode = mode }
 
     @Test
-    fun aMuxConcurrencyFieldThatHoldsNoNumberFallsBackToTheDefault() {
-        assertEquals(16, CoreOutboundBuilder.muxConcurrency("16", 8))
-        assertEquals(16, CoreOutboundBuilder.muxConcurrency(" 16 ", 8))
-        assertEquals(-1, CoreOutboundBuilder.muxConcurrency("-1", 8))
-        // Blank, whitespace, words, a decimal and an overflow left the outbound unbuilt before.
-        for (text in listOf(null, "", "  ", "eight", "1.5", "99999999999")) {
-            assertEquals(8, CoreOutboundBuilder.muxConcurrency(text, 8), text.toString())
-        }
-    }
-
-    @Test
     fun test_applyDialMode_setsSockoptDialMode() {
         val outbound = OutboundBean(protocol = "vless", streamSettings = OutboundBean.StreamSettingsBean())
 
@@ -325,7 +314,7 @@ class CoreOutboundBuilderTest {
         val plain = CoreOutboundBuilder.toOutboundAetherExit(AetherExit.PLAIN)!!
         assertEquals(AppConfig.TAG_EXIT_NODE, plain.tag)
         assertEquals("freedom", plain.protocol)
-        assertNull(plain.mux)
+        assertNull(plain.settings)
         assertNull(plain.streamSettings)
 
         val mask = """{"tcp": [{"type": "fragment", "settings": {"packets": "tlshello"}}]}"""
@@ -446,6 +435,47 @@ class CoreOutboundBuilderTest {
         ).forEach { assertFalse(CoreOutboundBuilder.isNetipAddress(it), it) }
     }
 
+    @Test
+    fun aMasqueOutboundGetsOnlyAddressesAsRemoteDnsAsAWireGuardOneDoes() {
+        val none = emptyList<String>()
+        // Blank: the default servers of MASQUE, the IPv4 ones alone when IPv6 is off.
+        assertEquals(
+            listOf("1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001") to none,
+            CoreOutboundBuilder.masqueRemoteDns(null, ipv6Enabled = true),
+        )
+        assertEquals(listOf("1.1.1.1", "1.0.0.1") to none, CoreOutboundBuilder.masqueRemoteDns(" , ", ipv6Enabled = false))
+        // An address with a port, a host name and a URL, for each of which the core refuses the whole configuration, are
+        // left out; an IPv6 address loses its brackets.
+        assertEquals(
+            listOf("2606:4700:4700::1111", "9.9.9.9") to listOf("1.1.1.1:53", "dns.google", "https://1.1.1.1/dns-query"),
+            CoreOutboundBuilder.masqueRemoteDns(
+                "1.1.1.1:53, [2606:4700:4700::1111], dns.google, https://1.1.1.1/dns-query, 9.9.9.9",
+                ipv6Enabled = true,
+            ),
+        )
+        // Nothing the core takes: the default ones; only IPv6 servers while IPv6 is off: the default IPv4 ones.
+        assertEquals(
+            listOf("1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001") to listOf("dns.google"),
+            CoreOutboundBuilder.masqueRemoteDns("dns.google", ipv6Enabled = true),
+        )
+        assertEquals(
+            listOf("1.1.1.1", "1.0.0.1") to none,
+            CoreOutboundBuilder.masqueRemoteDns("[2606:4700:4700::1111]", ipv6Enabled = false),
+        )
+    }
+
+    @Test
+    fun aMasqueOutboundPassesTheCoreOnlyTheRemoteDnsServersItTakes() {
+        // "Enable IPv6" reads as on, as the empty store has it. No entry is left out here: that is logged, and
+        // android.util.Log has no stand-in in this class.
+        val masque = ProfileItem.create(EConfigType.MASQUE).apply {
+            server = "162.159.198.1"
+            serverPort = "443"
+            remoteDNS = "[2606:4700:4700::1111], 9.9.9.9"
+        }
+        assertEquals(listOf("2606:4700:4700::1111", "9.9.9.9"), CoreOutboundBuilder.convert(masque)?.settings?.remoteDNS)
+    }
+
     /** A socks or http profile on an address, so its outbound is built without reading the settings store. */
     private fun maskedOutbound(type: EConfigType, finalMask: String?): OutboundBean? {
         val profile = ProfileItem.create(type).apply {
@@ -562,7 +592,7 @@ class CoreOutboundBuilderTest {
         /**
          * The settings storage as a subclass-mocked handle, as SubscriptionIndexTest makes one: MMKV's decode
          * methods are native, which the default inline mock maker cannot stand in for, and MMKV.initialize
-         * never runs in unit tests. convert reads the global settings (mux) of the store as it finishes an
+         * never runs in unit tests. convert reads the global settings (IPv6) of the store as it finishes an
          * outbound; the handle answers every read with the default passed to it, as an empty store does.
          */
         private val settings: MMKV = Mockito.mock(MMKV::class.java, Mockito.withSettings().mockMaker(MockMakers.SUBCLASS))

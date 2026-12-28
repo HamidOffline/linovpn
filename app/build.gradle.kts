@@ -1,8 +1,9 @@
+import com.android.build.api.variant.BuildConfigField
+import com.android.build.api.variant.FilterConfiguration
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.jaredsburrows.license")
 }
@@ -10,13 +11,20 @@ plugins {
 val keystoreProps = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
     if (propFile.exists()) {
-        propFile.inputStream().use { load(it) }
+        val cleanText = propFile.readText(Charsets.UTF_8).removePrefix("\uFEFF")
+        load(cleanText.reader())
     }
 }
 
 android {
     namespace = "com.v2ray.ang"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+
+    ndkVersion = providers.gradleProperty("NDK_VERSION").getOrElse("28.2.13676358")
 
     signingConfigs {
         create("release") {
@@ -34,10 +42,10 @@ android {
         applicationId = "com.linovpn.pro"
         minSdk = 29
         targetSdk = 37
-        versionCode = 306
-        versionName = "3.0.6"
+        versionCode = 310
+        versionName = providers.gradleProperty("linovpnVersion").orNull?.takeIf { it.isNotBlank() } ?: "3.1.0"
 
-        val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
+        val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
             abi {
                 isEnable = true
@@ -74,17 +82,15 @@ android {
         create("fdroid") {
             dimension = "distribution"
             applicationIdSuffix = ".fdroid"
-            buildConfigField("String", "DISTRIBUTION", "\"F-Droid\"")
         }
         create("playstore") {
             dimension = "distribution"
-            buildConfigField("String", "DISTRIBUTION", "\"Play Store\"")
         }
     }
 
     sourceSets {
         getByName("main") {
-            jniLibs.srcDirs("libs")
+            jniLibs.directories.add("libs")
         }
     }
 
@@ -92,59 +98,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
-    }
-
-    applicationVariants.all {
-        val variant = this
-        val isFdroid = variant.productFlavors.any { it.name == "fdroid" }
-        if (isFdroid) {
-            val versionCodes =
-                mapOf(
-                    "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0
-                )
-
-            variant.outputs
-                .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
-                .forEach { output ->
-                    val abi = output.getFilter("ABI") ?: "universal"
-                    // PattNG: GitHub lists a release's files by name, and a version starts with a digit, which sorts
-                    // before "fdroid": the F-Droid files come after the others. The app's update check finds its file
-                    // by "fdroid" and the ABI anywhere in the name, see UpdateCheckerManager.getDownloadUrl.
-                    output.outputFileName = "LinoVPN_fdroid_${variant.versionName}_${abi}.apk"
-                    if (versionCodes.containsKey(abi)) {
-                        output.versionCodeOverride =
-                            (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
-                    } else {
-                        return@forEach
-                    }
-                }
-        } else {
-            val versionCodes =
-                mapOf("armeabi-v7a" to 4, "arm64-v8a" to 4, "x86" to 4, "x86_64" to 4, "universal" to 4)
-
-            variant.outputs
-                .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
-                .forEach { output ->
-                    val abi = if (output.getFilter("ABI") != null)
-                        output.getFilter("ABI")
-                    else
-                        "universal"
-
-                    output.outputFileName = "LinoVPN_${variant.versionName}_${abi}.apk"
-                    if (versionCodes.containsKey(abi)) {
-                        output.versionCodeOverride =
-                            (1000000 * versionCodes[abi]!!).plus(variant.versionCode)
-                    } else {
-                        return@forEach
-                    }
-                }
-        }
     }
 
     buildFeatures {
@@ -156,7 +109,18 @@ android {
         generateLocaleConfig = true
         localeFilters += listOf(
             "en",
-            "fa"
+            "zh-rCN",
+            "zh-rTW",
+            "vi",
+            "ru",
+            "fa",
+            "ar",
+            "az",
+            "bn",
+            "bqi-rIR",
+            "pt-rBR",
+            "pt-rPT",
+            "ps"
         )
     }
 
@@ -169,14 +133,45 @@ android {
     testOptions {
         unitTests.all {
             it.useJUnitPlatform()
-            // Treat Jupiter discovery warnings as failures: JUnit 4 failed on an invalid @Test
-            // method, such as one that returns a value, while Jupiter only warns and skips it.
-            // The key is @API(status = EXPERIMENTAL) in JUnit 6; after a JUnit upgrade, check
-            // that a temporary `@Test fun probe() = 1` still fails the unit test task.
             it.systemProperty("junit.platform.discovery.issue.severity.critical", "WARNING")
         }
     }
+}
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val isFdroid = variant.productFlavors.any { it.first == "distribution" && it.second == "fdroid" }
+        val distribution = if (isFdroid) "F-Droid" else "Play Store"
+        checkNotNull(variant.buildConfigFields) { "BuildConfig must be enabled for ${variant.name}" }.put(
+            "DISTRIBUTION",
+            BuildConfigField("String", "\"$distribution\"", null)
+        )
+        val abiVersionCodes = mapOf(
+            "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0
+        )
+
+        variant.outputs.forEach { output ->
+            val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
+                ?.identifier ?: "universal"
+            output.outputFileName.set(output.versionName.map { versionName ->
+                if (isFdroid) "LinoVPN_fdroid_${versionName}_${abi}.apk" else "LinoVPN_${versionName}_${abi}.apk"
+            })
+
+            val abiVersionCode = abiVersionCodes[abi] ?: return@forEach
+            val baseVersionCode = output.versionCode.get()
+            // Preserve the published LinoVPN 4_000_000 + versionCode range across all ABIs for seamless in-app upgrades over v3.0.4/v3.0.5/v3.0.6.
+            output.versionCode.set(
+                if (isFdroid) 5_000_000 + 100 * baseVersionCode + abiVersionCode
+                else 4_000_000 + baseVersionCode
+            )
+        }
+    }
 }
 
 dependencies {
@@ -221,6 +216,7 @@ dependencies {
     // AndroidX Lifecycle and Architecture Components
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.lifecycle.runtime.ktx)
+    implementation(libs.lifecycle.viewmodel.compose)
 
     // Background Task Libraries
     implementation(libs.work.runtime.ktx)

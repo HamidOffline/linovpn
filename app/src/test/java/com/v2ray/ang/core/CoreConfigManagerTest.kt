@@ -175,7 +175,7 @@ class CoreConfigManagerTest {
         val outbound = config.outbounds.last()
         assertEquals(AppConfig.TAG_EXIT_NODE, outbound.tag)
         assertEquals("freedom", outbound.protocol)
-        assertNull(outbound.mux)
+        assertNull(outbound.settings)
 
         // What comes in on that inbound goes out by that outbound, before any other rule is asked.
         assertEquals(2, config.routing.rules.size)
@@ -334,11 +334,11 @@ class CoreConfigManagerTest {
             socks("203.0.113.7", 1080).apply { targetStrategy = "UseIPv4" },
             socks("203.0.113.8", 1080),
         )
-        assertTrue(outbounds.all { it.mux != null })
+        outbounds.forEach { it.settings?.multiplex = V2rayConfig.OutboundBean.OutSettingsBean.MuxBean(maxInnerConns = 8) }
 
         CoreConfigManager.trimOutboundsForSpeedtest(outbounds)
 
-        assertTrue(outbounds.all { it.mux == null && it.targetStrategy == null })
+        assertTrue(outbounds.all { it.settings?.multiplex == null && it.targetStrategy == null })
     }
 
     @Test
@@ -393,6 +393,9 @@ class CoreConfigManagerTest {
         val configContext = CoreConfigContext(
             context = mock<Context>(),
             guid = "guid",
+            // The region of the China preset, whose last two rules are geoip:cn and geosite:cn, see
+            // CoreConfigContextBuilder.calculateRoutingRegionForDns.
+            routingRegion = "cn",
             routingDomainRules = listOf(
                 CoreConfigContext.RoutingDomainRule(listOf("geosite:google"), AppConfig.TAG_PROXY),
                 CoreConfigContext.RoutingDomainRule(listOf(AppConfig.GEOSITE_CN), AppConfig.TAG_DIRECT),
@@ -400,41 +403,53 @@ class CoreConfigManagerTest {
         )
         val remoteDns = listOf("https://8.8.8.8/dns-query")
         val domesticDns = listOf("223.5.5.5", "119.29.29.29")
+        // In the order configureDns adds them, with Validate Region turned on.
         val servers = ArrayList<Any>()
-        CoreConfigManager.buildDnsCnModeFromRoutingRules(configContext, servers, remoteDns, domesticDns)
-        CoreConfigManager.buildDnsFromRoutingRules(configContext, servers, remoteDns, domesticDns)
+        CoreConfigManager.buildDnsFromRoutingRules(configContext, servers, remoteDns, domesticDns, excludeRegionDomains = true)
+        CoreConfigManager.buildDnsValidateRegionFromRoutingRules(configContext, servers, remoteDns, domesticDns, validateRegion = true)
 
-        // The servers the core asks for a geosite:cn domain: those whose domains match, in order, up to the first
-        // with finalQuery.
-        val matching = servers.filterIsInstance<V2rayConfig.DnsBean.ServersBean>()
+        // The servers the core asks for a geosite:cn domain: those whose domains match, in order, none of them with
+        // finalQuery.
+        val asked = servers.filterIsInstance<V2rayConfig.DnsBean.ServersBean>()
             .filter { AppConfig.GEOSITE_CN in it.domains.orEmpty() }
-        val last = matching.indexOfFirst { it.finalQuery == true }
-        assertTrue(last >= 0, "a geosite:cn domain must stop at the last domestic server")
-        val asked = matching.take(last + 1)
-        // A Chinese IP from each domestic server first, then any answer from the remote server (upstream PR 6483), then
-        // any answer from the domestic servers.
-        assertEquals(domesticDns + remoteDns + domesticDns, asked.map { it.address })
-        assertEquals(listOf(listOf(AppConfig.GEOIP_CN), listOf(AppConfig.GEOIP_CN), null, null, null), asked.map { it.expectIPs })
+        assertEquals(listOf(null, null, null), asked.map { it.finalQuery })
+        // A Chinese IP from each domestic server first, then any answer from the remote server. Since upstream PR 6532
+        // the domestic servers no longer give any answer after that.
+        assertEquals(domesticDns + remoteDns, asked.map { it.address })
+        assertEquals(listOf(listOf(AppConfig.GEOIP_CN), listOf(AppConfig.GEOIP_CN), null), asked.map { it.expectIPs })
         // The domestic servers query as domestic-dns, which goes direct; the remote one as the DNS module, through the
         // proxy.
         val domestic = AppConfig.TAG_DOMESTIC_DNS
-        assertEquals(listOf(domestic, domestic, null, domestic, domestic), asked.map { it.tag })
+        assertEquals(listOf(domestic, domestic, null), asked.map { it.tag })
+
+        // With Validate Region off, as it is by default, the domestic servers answer it as any other direct domain, the last
+        // one finally.
+        val plain = ArrayList<Any>()
+        CoreConfigManager.buildDnsFromRoutingRules(configContext, plain, remoteDns, domesticDns, excludeRegionDomains = false)
+        CoreConfigManager.buildDnsValidateRegionFromRoutingRules(configContext, plain, remoteDns, domesticDns, validateRegion = false)
+        val askedPlain = plain.filterIsInstance<V2rayConfig.DnsBean.ServersBean>()
+            .filter { AppConfig.GEOSITE_CN in it.domains.orEmpty() }
+        assertEquals(domesticDns, askedPlain.map { it.address })
+        assertEquals(listOf(null, null), askedPlain.map { it.expectIPs })
+        assertEquals(listOf(null, true), askedPlain.map { it.finalQuery })
     }
 
     @Test
     fun fakeDnsListsExactlyTheDomainsTheOtherDnsServersList() {
-        fun context(vararg rules: CoreConfigContext.RoutingDomainRule) =
-            CoreConfigContext(context = mock<Context>(), guid = "guid", routingDomainRules = rules.toList())
+        fun context(vararg rules: CoreConfigContext.RoutingDomainRule, region: String? = null) =
+            CoreConfigContext(context = mock<Context>(), guid = "guid", routingRegion = region, routingDomainRules = rules.toList())
         // The domain rules of the Iran preset, where geosite:cn has no rule, and of the China preset, where it has one.
         val iran = context(
             CoreConfigContext.RoutingDomainRule(listOf("geosite:category-ads-all"), AppConfig.TAG_BLOCKED),
             CoreConfigContext.RoutingDomainRule(listOf("geosite:private"), AppConfig.TAG_DIRECT),
             CoreConfigContext.RoutingDomainRule(listOf("domain:ir", "geosite:category-ir"), AppConfig.TAG_DIRECT),
         )
+        // The China preset also has the region cn, whose servers configureDns adds when Validate Region is on.
         val china = context(
             CoreConfigContext.RoutingDomainRule(listOf("geosite:google"), AppConfig.TAG_PROXY),
             CoreConfigContext.RoutingDomainRule(listOf("geosite:private"), AppConfig.TAG_DIRECT),
             CoreConfigContext.RoutingDomainRule(listOf(AppConfig.GEOSITE_CN), AppConfig.TAG_DIRECT),
+            region = "cn",
         )
         for (configContext in listOf(iran, china)) {
             val v2rayConfig = V2rayConfig(
@@ -454,10 +469,54 @@ class CoreConfigManagerTest {
             // fakedns, the first server, answers an app first only for the domains it lists: a domain that another server
             // lists and fakedns does not would give the app a real address.
             assertEquals(emptySet<String>(), listed - fakeDns, "a DNS server lists these, and fakedns does not")
+
+            // With Validate Region turned on, the servers configureDns adds then, in its order: the region's as well.
+            val withRegion = ArrayList<Any>()
+            val remoteDns = listOf(AppConfig.DNS_PROXY)
+            val domesticDns = listOf(AppConfig.DNS_DIRECT)
+            CoreConfigManager.buildDnsFromRoutingRules(configContext, withRegion, remoteDns, domesticDns, excludeRegionDomains = true)
+            CoreConfigManager.buildDnsValidateRegionFromRoutingRules(configContext, withRegion, remoteDns, domesticDns, validateRegion = true)
+            val listedWithRegion = withRegion.filterIsInstance<V2rayConfig.DnsBean.ServersBean>()
+                .flatMap { it.domains.orEmpty() }.toSet()
+            assertEquals(fakeDns, listedWithRegion, "with Validate Region on, the DNS servers list other domains than fakedns")
         }
-        // A blocked domain is left to the hosts, and geosite:cn without a rule to the remote servers.
+        // A blocked domain, which the routing alone blocks, and geosite:cn without a rule are left to the remote servers.
         assertEquals(listOf("geosite:private", "domain:ir", "geosite:category-ir"), CoreConfigManager.fakeDnsDomains(iran))
         assertEquals(listOf("geosite:google", "geosite:private", AppConfig.GEOSITE_CN), CoreConfigManager.fakeDnsDomains(china))
+    }
+
+    @Test
+    fun aDomainTheRoutingBlocksGetsNoHost() {
+        // PattNG: as in PattN, the routing alone blocks a domain; upstream gave it the host 127.0.0.1 as well.
+        val configContext = CoreConfigContext(
+            context = mock<Context>(),
+            guid = "guid",
+            routingRegion = null,
+            routingDomainRules = listOf(
+                CoreConfigContext.RoutingDomainRule(listOf("geosite:category-ads-all", "domain:ads.example"), AppConfig.TAG_BLOCKED),
+                CoreConfigContext.RoutingDomainRule(listOf("geosite:private"), AppConfig.TAG_DIRECT),
+            ),
+        )
+        val v2rayConfig = V2rayConfig(
+            log = V2rayConfig.LogBean(),
+            inbounds = arrayListOf(),
+            outbounds = arrayListOf(),
+            routing = V2rayConfig.RoutingBean(domainStrategy = "AsIs", rules = arrayListOf()),
+        )
+
+        CoreConfigManager.configureDns(configContext, v2rayConfig, emptyMap())
+
+        val hosts = v2rayConfig.dns?.hosts.orEmpty()
+        for (blocked in listOf("geosite:category-ads-all", "domain:ads.example")) {
+            assertFalse(blocked in hosts, "$blocked has a host: $hosts")
+        }
+        // The hosts every configuration gets stay.
+        assertEquals(AppConfig.GOOGLEAPIS_COM_DOMAIN, hosts[AppConfig.GOOGLEAPIS_CN_DOMAIN])
+        // No DNS server lists a blocked domain either: those that take every other domain answer it.
+        val listed = v2rayConfig.dns?.servers.orEmpty().filterIsInstance<V2rayConfig.DnsBean.ServersBean>()
+            .flatMap { it.domains.orEmpty() }
+        assertFalse("geosite:category-ads-all" in listed, "listed: $listed")
+        assertTrue("geosite:private" in listed, "listed: $listed")
     }
 
     companion object {
@@ -465,7 +524,8 @@ class CoreConfigManagerTest {
          * The settings storage as a subclass-mocked handle, as CoreOutboundBuilderTest makes one: MMKV's decode methods
          * are native, which the default inline mock maker cannot stand in for, and MMKV.initialize never runs in unit
          * tests. configureDns reads its DNS settings as strings, which this handle, and those of the other tests that
-         * bind the storage first, answer with null, so that their defaults apply.
+         * bind the storage first, answer with null, so that their defaults apply; and three switches, all off by default,
+         * which this handle answers with their defaults, as do those of the other tests.
          */
         private val settings: MMKV = Mockito.mock(MMKV::class.java, Mockito.withSettings().mockMaker(MockMakers.SUBCLASS))
 

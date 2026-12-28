@@ -320,10 +320,7 @@ object CoreConfigContextBuilder {
      * cannot. A chain used to leave a hop out without a word when its address did not look like a web address.
      */
     internal fun hasServerAddress(profile: ProfileItem): Boolean =
-        profile.configType == EConfigType.AETHER ||
-            profile.configType == EConfigType.UNBAR ||
-            profile.configType == EConfigType.SLIPNET ||
-            !profile.server.isNullOrBlank()
+        profile.configType == EConfigType.AETHER || !profile.server.isNullOrBlank()
 
     /** PattNG: why a name that finds no profile, or [several], cannot be used, see [ByName]. */
     private fun reasonOf(several: Boolean): CoreConfigContext.UnresolvedName.Reason =
@@ -371,7 +368,7 @@ object CoreConfigContextBuilder {
 
         rulesetItems
             .asSequence()
-            .filter { it.enabled }
+            .filter { it.appliesToAllApps }
             .filter { !it.domain.isNullOrEmpty() }
             .forEach { rule ->
                 val normalizedOutboundTag = when (rule.outboundTag) {
@@ -390,16 +387,11 @@ object CoreConfigContextBuilder {
         return result
     }
 
-    /**
-     * PattNG: [rulesets], the stored routing rulesets unless a test passes its own, give a region only when the
-     * second to last holds ip geoip:X alone and the last domain geosite:X alone. Upstream's checks were statements that
-     * nothing returned: a list of two counted by its first entry, and an empty one threw, which failed every
-     * configuration.
-     */
+    /** PattNG: [rulesets], the stored routing rulesets unless a test passes its own, see CoreConfigContextBuilderTest. */
     internal fun calculateRoutingRegionForDns(
         rulesets: List<RulesetItem>? = MmkvManager.decodeRoutingRulesets(),
     ): String? {
-        val rulesetItems = rulesets?.filter { it.enabled } ?: return null
+        val rulesetItems = rulesets?.filter { it.appliesToAllApps } ?: return null
         if (rulesetItems.size < 2) {
             return null
         }
@@ -408,7 +400,8 @@ object CoreConfigContextBuilder {
             it.getOrNull(0) to it.getOrNull(1)
         }
         if (secondLast?.outboundTag != AppConfig.TAG_DIRECT
-            || last?.outboundTag != AppConfig.TAG_DIRECT) {
+            || last?.outboundTag != AppConfig.TAG_DIRECT
+        ) {
             return null
         }
         val secondLastValue = secondLast.ip?.takeIf { it.size == 1 && it[0].startsWith("geoip:") }?.get(0)?.substringAfter("geoip:")
@@ -525,7 +518,5 @@ object CoreConfigContextBuilder {
      */
     private fun ProfileItem.hasDialableServer(): Boolean =
         configType == EConfigType.AETHER ||
-            configType == EConfigType.UNBAR ||
-            configType == EConfigType.SLIPNET ||
             (server.isNotNullEmpty() && (Utils.isPureIpAddress(server!!) || Utils.isValidUrl(server!!)))
 }

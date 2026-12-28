@@ -26,6 +26,7 @@ import com.v2ray.ang.fmt.V2rayNFmt
 import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
+import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -56,9 +57,6 @@ object AngConfigManager {
             EConfigType.MASQUE.protocolScheme to MasqueFmt::parse,
             AppConfig.HY2 to Hysteria2Fmt::parse,
             EConfigType.AETHER.protocolScheme to AetherFmt::parse,
-            EConfigType.UNBAR.protocolScheme to com.v2ray.ang.lino.UnbarFmt::parse,
-            EConfigType.SLIPNET.protocolScheme to com.v2ray.ang.lino.SlipNetFmt::parse,
-            AppConfig.SLIPNET_ENC to com.v2ray.ang.lino.SlipNetFmt::parse,
         )
     }
 
@@ -165,8 +163,6 @@ object AngConfigManager {
     private fun shareConfig(guid: String): String {
         try {
             val config = MmkvManager.decodeServerConfig(guid) ?: return ""
-            if (config.configType == EConfigType.UNBAR) return com.v2ray.ang.lino.UnbarFmt.toUri(config)
-            if (config.configType == EConfigType.SLIPNET) return com.v2ray.ang.lino.SlipNetFmt.toUri(config)
 
             return config.configType.protocolScheme + when (config.configType) {
                 EConfigType.VMESS -> VmessFmt.toUri(config)
@@ -196,7 +192,7 @@ object AngConfigManager {
      */
     fun importBatchConfig(server: String?, subid: String, append: Boolean): Pair<Int, Int> {
         return try {
-            var count = parseBatchConfig(Utils.decode(server), subid, append)
+            var count = parseBatchConfig(Base64Util.decode(server), subid, append)
             if (count <= 0) {
                 count = parseBatchConfig(server, subid, append)
             }
@@ -206,7 +202,7 @@ object AngConfigManager {
 
             var countSub = parseBatchSubscription(server)
             if (countSub <= 0) {
-                countSub = parseBatchSubscription(Utils.decode(server))
+                countSub = parseBatchSubscription(Base64Util.decode(server))
             }
             if (countSub > 0) {
                 updateConfigViaSubAll()
@@ -265,13 +261,6 @@ object AngConfigManager {
             val configs = mutableListOf<ProfileItem>()
             val v2raynLines = mutableListOf<String>()
 
-            if (servers.trimStart().startsWith("[")) {
-                com.v2ray.ang.lino.UnbarFmt.parseJsonArray(servers).forEach { cfg ->
-                    cfg.subscriptionId = subid
-                    configs.add(cfg)
-                }
-            }
-
             servers.lines()
                 .distinct()
                 .reversed()
@@ -312,7 +301,7 @@ object AngConfigManager {
      * Commits parsed profiles before removing the profiles they replace.
      *
      * @param configs The parsed profiles to save.
-     * @param subid The subscription ID.
+     * @param subid The subscription ID; blank for an import without a subscription, which replaces nothing.
      * @param append Whether to append to the existing server list.
      */
     private fun commitProfiles(
@@ -333,7 +322,8 @@ object AngConfigManager {
             profiles = keyToProfile,
             rawConfigs = rawConfigs,
             subscriptionId = subid,
-            append = append,
+            // A blank subid stores into the default group, whose profiles no subscription can restore.
+            append = append || subid.isBlank(),
         )
     }
 
@@ -349,7 +339,10 @@ object AngConfigManager {
         if (server == null) {
             return 0
         }
-        if (server.contains("outbounds")) {
+        if (server.contains("inbounds")
+            && server.contains("outbounds")
+            && server.contains("routing")
+        ) {
             try {
                 val serverList: Array<Any> =
                     JsonUtil.fromJson(server, Array<Any>::class.java) ?: arrayOf()
@@ -543,7 +536,6 @@ object AngConfigManager {
 
             // Account info (traffic, expiry, support link) the panel sends in the response headers.
             var usageInfo: SubscriptionUsageInfo? = null
-            var extraLinoConfigs = ""
             val captureUsageInfo: (Headers) -> Unit = { headers ->
                 usageInfo = SubscriptionInfoParser.parse(
                     userInfo = headers["Subscription-Userinfo"],
@@ -551,13 +543,6 @@ object AngConfigManager {
                     supportUrl = headers["Support-Url"],
                     webPageUrl = headers["Profile-Web-Page-Url"],
                 )
-                val extras = listOfNotNull(
-                    headers["X-Lino-Unbar"],
-                    headers["X-Lino-SlipNet"]
-                ).flatMap { it.split(",") }.map { it.trim() }.filter { it.isNotEmpty() }
-                if (extras.isNotEmpty()) {
-                    extraLinoConfigs = extras.joinToString("\n")
-                }
             }
 
             var configText = try {
@@ -597,7 +582,7 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(failureCount = 1)
             }
 
-            var count = parseConfigViaSub(configText, it.guid, false, extraLinoConfigs)
+            val count = parseConfigViaSub(configText, it.guid, false)
             if (count > 0) {
                 it.subscription.lastUpdated = System.currentTimeMillis()
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.
@@ -644,13 +629,9 @@ object AngConfigManager {
     fun sortByTestResultsForSub(subId: String) {
         // PattNG: the list as stored under the profile index lock, so that a profile an update stored, or a delete of the
         // subscription removed, meanwhile, is not undone; a refusal is logged there.
-        // LinoVPN: keep fallback DNS tunnels (Unbar / SlipNet) cleanly at the bottom of the list.
         MmkvManager.trySortServerList(subId) { guid ->
-            val profile = MmkvManager.decodeServerConfig(guid)
             val delay = MmkvManager.decodeServerAffiliationInfo(guid)?.testDelayMillis ?: 0L
-            val isFallbackTunnel = profile?.configType == EConfigType.UNBAR || profile?.configType == EConfigType.SLIPNET
-            val baseDelay = if (delay <= 0L) Long.MAX_VALUE / 4L else delay
-            if (isFallbackTunnel) (Long.MAX_VALUE / 2L) + baseDelay else baseDelay
+            if (delay <= 0L) Long.MAX_VALUE else delay
         }
     }
 
@@ -660,57 +641,15 @@ object AngConfigManager {
      * @param server The server string.
      * @param subid The subscription ID.
      * @param append Whether to append the configurations.
-     * @param trailingExtraConfigs Optional Unbar/SlipNet URIs placed cleanly at the bottom of the list.
      * @return The number of configurations parsed.
      */
-    private fun parseConfigViaSub(
-        server: String?,
-        subid: String,
-        append: Boolean,
-        trailingExtraConfigs: String = "",
-    ): Int {
-        if (server.isNullOrBlank()) {
-            return if (trailingExtraConfigs.isNotBlank()) parseBatchConfig(trailingExtraConfigs, subid, append) else 0
-        }
-
-        val trimmed = server.trim()
-        val isJsonConfig = (trimmed.startsWith("[") && trimmed.endsWith("]")) ||
-                (trimmed.startsWith("{") && trimmed.endsWith("}"))
-
-        if (isJsonConfig) {
-            val mainCount = parseCustomConfigServer(server, subid, append)
-            val extraCount = if (trailingExtraConfigs.isNotBlank()) {
-                parseBatchConfig(trailingExtraConfigs, subid, append = true)
-            } else {
-                0
-            }
-            return mainCount + extraCount
-        }
-
-        val decoded = Utils.decode(server)
-        val combinedDecoded = if (trailingExtraConfigs.isNotBlank() && decoded.isNotBlank()) {
-            "$decoded\n$trailingExtraConfigs"
-        } else {
-            decoded
-        }
-        var count = parseBatchConfig(combinedDecoded, subid, append)
+    private fun parseConfigViaSub(server: String?, subid: String, append: Boolean): Int {
+        var count = parseBatchConfig(Base64Util.decode(server), subid, append)
         if (count <= 0) {
-            val combinedRaw = if (trailingExtraConfigs.isNotBlank()) {
-                "$server\n$trailingExtraConfigs"
-            } else {
-                server
-            }
-            count = parseBatchConfig(combinedRaw, subid, append)
+            count = parseBatchConfig(server, subid, append)
         }
         if (count <= 0) {
-            if (trailingExtraConfigs.isNotBlank()) {
-                // Commit fallback tunnels first, then prepend main JSON configs above them so Unbar stays at the bottom
-                val extraCount = parseBatchConfig(trailingExtraConfigs, subid, append)
-                val mainCount = parseCustomConfigServer(server, subid, extraCount > 0 || append)
-                count = mainCount + extraCount
-            } else {
-                count = parseCustomConfigServer(server, subid, append)
-            }
+            count = parseCustomConfigServer(server, subid, append)
         }
         return count
     }

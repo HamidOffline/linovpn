@@ -34,21 +34,18 @@ object CoreOutboundBuilder {
             EConfigType.MASQUE -> toOutboundMasque(profileItem)
             EConfigType.HTTP -> toOutboundHttp(profileItem)
             EConfigType.AETHER -> toOutboundAether(profileItem)
-            EConfigType.UNBAR, EConfigType.SLIPNET -> toOutboundLinoLocal(profileItem)
             else -> null
         }
 
         outbound ?: return null
         // PattNG: an Aether profile's outbound only reaches its core on the loopback address; its dialMode and
         // tcpUserTimeout are those of the exit-node its traffic leaves Xray by, see toOutboundAetherExit.
-        if (profileItem.configType != EConfigType.AETHER &&
-            profileItem.configType != EConfigType.UNBAR &&
-            profileItem.configType != EConfigType.SLIPNET) {
+        if (profileItem.configType != EConfigType.AETHER) {
             applyDialMode(outbound, profileItem)
             applyTcpUserTimeout(outbound, TcpUserTimeoutRule.valueOf(profileItem))
         }
         applyTargetStrategy(outbound, profileItem)
-        val ret = updateOutboundWithGlobalSettings(outbound)
+        val ret = updateOutboundWithGlobalSettings(outbound, profileItem)
         if (!ret) return null
         return outbound
     }
@@ -128,52 +125,13 @@ object CoreOutboundBuilder {
         }
     }
 
-    /**
-     * PattNG: a mux concurrency setting, [text], as Xray takes it: the whole number written, or [default] when the field,
-     * which takes any text, holds none. A blank field left the outbound unbuilt, and the profile's traffic went out
-     * directly while the app showed it connected.
-     */
-    internal fun muxConcurrency(text: String?, default: Int): Int = Utils.parseInt(text?.trim(), default)
-
-    fun buildXdriveSettings(profileItem: ProfileItem): OutboundBean.StreamSettingsBean.XdriveSettingsBean? {
-        val extra = profileItem.xdriveExtra?.nullIfBlank()
-        val settings = if (extra == null) {
-            OutboundBean.StreamSettingsBean.XdriveSettingsBean()
-        } else {
-            JsonUtil.fromJsonSafe(extra, OutboundBean.StreamSettingsBean.XdriveSettingsBean::class.java) ?: return null
-        }
-        profileItem.xdriveService?.nullIfBlank()?.let { settings.service = it.trim() }
-        if (settings.service.isNullOrBlank() || settings.service == "Google Drive") {
-            settings.service = AppConfig.XDRIVE_SERVICE_GOOGLE_DRIVE
-        }
-        profileItem.path?.nullIfBlank()?.let { settings.remoteFolder = it.trim() }
-        profileItem.xdriveSecrets?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.ifEmpty { null }
-            ?.let { settings.secrets = it }
-        return settings
-    }
-
-    fun buildXdriveMux(concurrency: String?, xudpConcurrency: String?, xudpProxyUDP443: String?): OutboundBean.MuxBean =
-        OutboundBean.MuxBean(
-            enabled = true,
-            concurrency = concurrency?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: 8,
-            xudpConcurrency = xudpConcurrency?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
-                ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
-            xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it.isNotBlank() && it != "skip" } ?: "reject"
-        )
-
     /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */
-    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean): Boolean {
+    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean, profileItem: ProfileItem): Boolean {
         try {
-            var muxEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false)
+            var muxEnabled = profileItem.muxEnabled == true
             val protocol = outbound.protocol
-            if (protocol.equals(EConfigType.SHADOWSOCKS.name, true)
-                || protocol.equals(EConfigType.SOCKS.name, true)
-                || protocol.equals(EConfigType.HTTP.name, true)
-                || protocol.equals(EConfigType.TROJAN.name, true)
-                || protocol.equals(EConfigType.WIREGUARD.name, true)
-                || protocol.equals(EConfigType.HYSTERIA2.name, true)
-                || protocol.equals(EConfigType.HYSTERIA.name, true)
-                || protocol.equals(EConfigType.MASQUE.name, true)
+            if (!(protocol.equals(EConfigType.VLESS.name, true)
+                || protocol.equals(EConfigType.VMESS.name, true))
             ) {
                 muxEnabled = false
             } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type) {
@@ -181,27 +139,35 @@ object CoreOutboundBuilder {
             }
 
             if (outbound.streamSettings?.network == NetworkType.XDRIVE.type) {
-                // Xray-core refuses an xdrive outbound unless Mux.Cool carries every connection,
-                // so the global mux switch does not apply to this transport.
-                outbound.mux = buildXdriveMux(
-                    concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"),
-                    xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY),
-                    xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
+                // Xray-core refuses an xdrive outbound unless Mux carries every connection,
+                // so the profile mux switch does not apply to this transport.
+                outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+                outbound.settings!!.multiplex = buildXdriveMux(
+                    maxInnerConns = profileItem.muxMaxInnerConns,
+                    xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns,
+                    xudpProxyUDP443 = profileItem.muxXudpProxyUDP443,
+                    maxReuseTimes = profileItem.muxMaxReuseTimes,
+                    xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes,
                 )
             } else if (muxEnabled) {
-                outbound.mux?.enabled = true
-                outbound.mux?.concurrency = muxConcurrency(MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"), 8)
-                outbound.mux?.xudpConcurrency = muxConcurrency(
-                    MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY),
-                    AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
+                // XTLS Vision owns the TCP stream, so only the XUDP pool can be multiplexed.
+                val xtlsFlow = protocol.equals(EConfigType.VLESS.name, true)
+                    && !outbound.settings?.flow.isNullOrEmpty()
+                outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+                outbound.settings!!.multiplex = OutboundBean.OutSettingsBean.MuxBean(
+                    maxInnerConns = if (xtlsFlow) null else {
+                        profileItem.muxMaxInnerConns?.takeIf { it > 0 }
+                            ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt()
+                    },
+                    xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns?.takeIf { it >= 0 }
+                        ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+                    xudpProxyUDP443 = profileItem.muxXudpProxyUDP443
+                        ?.takeIf { it == "reject" || it == "allow" || it == "skip" },
+                    maxReuseTimes = if (xtlsFlow) null else profileItem.muxMaxReuseTimes?.takeIf { it >= 0 },
+                    xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes?.takeIf { it >= 0 },
                 )
-                outbound.mux?.xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-                if (protocol.equals(EConfigType.VLESS.name, true) && outbound.settings?.flow?.isNotEmpty() == true) {
-                    outbound.mux?.concurrency = -1
-                }
             } else {
-                outbound.mux?.enabled = false
-                outbound.mux?.concurrency = -1
+                outbound.settings?.multiplex = null
             }
 
         } catch (e: Exception) {
@@ -370,15 +336,6 @@ object CoreOutboundBuilder {
             settings.port = AetherCore.of(profileItem).port
         }
 
-        return outboundBean
-    }
-
-    private fun toOutboundLinoLocal(profileItem: ProfileItem): OutboundBean? {
-        val outboundBean = createInitOutbound(EConfigType.SOCKS)
-        outboundBean?.settings?.let { settings ->
-            settings.address = AppConfig.LOOPBACK
-            settings.port = com.v2ray.ang.lino.LinoTunnelManager.getTargetPortFor(profileItem)
-        }
         return outboundBean
     }
 
@@ -694,6 +651,53 @@ object CoreOutboundBuilder {
         request.path = path.orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("/") }
         return request
     }
+
+    /**
+     * Builds `xdriveSettings` from a profile.
+     *
+     * The extra JSON object may hold any XDriveConfig field (s3, template, xmux, timings...);
+     * the dedicated service, remote folder and secrets fields override it when set.
+     *
+     * @return the settings, or null when the extra JSON is not a valid XDriveConfig object.
+     */
+    fun buildXdriveSettings(profileItem: ProfileItem): OutboundBean.StreamSettingsBean.XdriveSettingsBean? {
+        val extra = profileItem.xdriveExtra?.nullIfBlank()
+        val settings = if (extra == null) {
+            OutboundBean.StreamSettingsBean.XdriveSettingsBean()
+        } else {
+            JsonUtil.fromJsonSafe(extra, OutboundBean.StreamSettingsBean.XdriveSettingsBean::class.java) ?: return null
+        }
+        profileItem.xdriveService?.nullIfBlank()?.let { settings.service = it.trim() }
+        // "Google Drive" is the deprecated spelling Xray-core still maps to "google-drive".
+        if (settings.service.isNullOrBlank() || settings.service == "Google Drive") {
+            settings.service = AppConfig.XDRIVE_SERVICE_GOOGLE_DRIVE
+        }
+        profileItem.path?.nullIfBlank()?.let { settings.remoteFolder = it.trim() }
+        profileItem.xdriveSecrets?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.ifEmpty { null }
+            ?.let { settings.secrets = it }
+        return settings
+    }
+
+    /**
+     * Mux settings for an xdrive outbound: always enabled, with the user's mux preferences
+     * coerced into the ranges Xray-core accepts for xdrive (no negative pool sizes, no "skip").
+     */
+    fun buildXdriveMux(
+        maxInnerConns: Int?,
+        xudpMaxInnerConns: Int?,
+        xudpProxyUDP443: String?,
+        maxReuseTimes: Int? = null,
+        xudpMaxReuseTimes: Int? = null,
+    ): OutboundBean.OutSettingsBean.MuxBean =
+        OutboundBean.OutSettingsBean.MuxBean(
+            maxInnerConns = maxInnerConns?.takeIf { it > 0 }
+                ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+            xudpMaxInnerConns = xudpMaxInnerConns?.takeIf { it >= 0 }
+                ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+            xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it == "reject" || it == "allow" },
+            maxReuseTimes = maxReuseTimes?.takeIf { it >= 0 },
+            xudpMaxReuseTimes = xudpMaxReuseTimes?.takeIf { it >= 0 },
+        )
 
     /**
      * Configures transport settings for an outbound connection.
@@ -1049,7 +1053,7 @@ object CoreOutboundBuilder {
                 targetStrategy = null
             }
         }
-        val outbound = OutboundBean(tag = AppConfig.TAG_EXIT_NODE, protocol = "freedom", mux = null)
+        val outbound = OutboundBean(tag = AppConfig.TAG_EXIT_NODE, protocol = "freedom")
         if (!exit.finalMask.isNullOrBlank()) {
             // A freedom outbound has no transport; the stream settings carry the mask alone.
             outbound.streamSettings = OutboundBean.StreamSettingsBean(network = null)

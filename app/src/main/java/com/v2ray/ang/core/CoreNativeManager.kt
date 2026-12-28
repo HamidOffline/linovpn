@@ -60,12 +60,7 @@ object CoreNativeManager {
      */
     fun getLibVersion(): String {
         return try {
-            val raw = Libv2ray.checkVersionX()
-            raw.replace(Regex("patterniha/", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("Lib v\\d+,\\s*", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("PattNG|PattN", RegexOption.IGNORE_CASE), "LinoVPN")
-                .trim()
-                .ifEmpty { raw }
+            Libv2ray.checkVersionX()
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", e)
             "Unknown"

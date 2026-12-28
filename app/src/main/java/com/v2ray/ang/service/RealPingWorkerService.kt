@@ -124,26 +124,6 @@ class RealPingWorkerService(
         if (config.configType == EConfigType.AETHER && !CoreConfigContextBuilder.isChained(ProfileEntry(guid, config))) {
             return AetherDelayTester.measure(context, guid, config, SettingsManager.getDelayTestUrl())
         }
-        if (config.configType == EConfigType.UNBAR || config.configType == EConfigType.SLIPNET) {
-            return try {
-                val host = config.server.orEmpty().trim()
-                val t0 = System.currentTimeMillis()
-                if (host.isNotBlank() && host != "tor") {
-                    val lookupHost = if (host.startsWith("r") && host.contains(".")) {
-                        val sub = host.substringBefore(".")
-                        val rest = host.substringAfter(".")
-                        val num = sub.removePrefix("r")
-                        if (num.all { it.isDigit() } && num.isNotEmpty()) "ns$num.$rest" else host
-                    } else {
-                        host
-                    }
-                    java.net.InetAddress.getByName(lookupHost)
-                }
-                (System.currentTimeMillis() - t0).coerceAtLeast(1L)
-            } catch (_: Exception) {
-                retFailure
-            }
-        }
 
         val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)
         if (!configResult.status) {
