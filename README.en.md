@@ -28,52 +28,78 @@
 
 ---
 
-## 📥 Direct Download (`v3.1.0`)
+## 📥 Direct Download — LinoVPN `v3.1.0`
 
-### 📱 Android &amp; Android TV
+### 📱 Android & Android TV
 
-> **Seamless In-App &amp; In-Place Upgrades:** All official **LinoVPN** Android builds are signed with our permanent release keystore. Existing users on `v3.0.4`, `v3.0.5`, or `v3.0.6` can download and install `v3.1.0` directly in-app **without uninstalling or losing subscriptions**.
+> **Seamless In-App & In-Place Upgrades:** All official LinoVPN Android builds are signed with the permanent release keystore. Existing users on `v3.0.4`, `v3.0.5`, or `v3.0.6` can install `v3.1.0` directly over their existing installation without uninstalling the app. Subscription preservation depends on app compatibility and the signing key remaining unchanged.
 
-| Architecture / Variant | Recommended For | Direct Download |
-| :--- | :--- | :---: |
-| **ARM64 (`arm64-v8a` — v8)** | ✅ **Recommended** for modern 64-bit Android phones &amp; Android TVs (~81 MB) | [⬇️ Download (arm64-v8a)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_arm64-v8a.apk) |
-| **ARMv7 (`armeabi-v7a` — v7)** | Older 32-bit Android phones, tablets &amp; TV boxes | [⬇️ Download (armeabi-v7a)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_armeabi-v7a.apk) |
-| **Universal** | Works across all 32-bit &amp; 64-bit Android architectures | [⬇️ Download (Universal)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_universal.apk) |
+| Architecture / Variant | Recommended For |
+| :--- | :--- |
+| **ARM64 (`arm64-v8a`)** | ✅ **Recommended** — Modern 64-bit Android phones and Android TVs (~81 MB) |
+| **ARMv7 (`armeabi-v7a`)** | Older 32-bit Android phones, tablets, and TV boxes |
+| **Universal** | Compatible with supported 32-bit and 64-bit Android architectures |
 
-### 💻 Windows (Windows 10 / 11 — 64-bit)
+<div align="center">
 
-| Windows Package | Description | Direct Download |
-| :--- | :--- | :---: |
-| **Installer (`Setup.exe`)** | ✅ **Recommended** — Full installer with desktop shortcut, custom System Tray &amp; in-app updates | [⬇️ Download Windows Installer](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Setup.exe) |
-| **Portable (`Portable.zip`)** | No installation required — extract anywhere and launch `LinoVPN.exe` | [⬇️ Download Windows Portable](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Portable.zip) |
+[![Download ARM64](https://img.shields.io/badge/DOWNLOAD-ARM64-D4A017?style=for-the-badge&logo=android&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_arm64-v8a.apk)
 
-> 📦 Browse all releases and changelogs on the [GitHub Releases](https://github.com/HamidOffline/linovpn/releases) page.
+[![Download ARMv7](https://img.shields.io/badge/DOWNLOAD-ARMV7-B8860B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_armeabi-v7a.apk)
+
+[![Download Universal](https://img.shields.io/badge/DOWNLOAD-UNIVERSAL-8B6914?style=for-the-badge&logo=android&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_universal.apk)
+
+</div>
+
+---
+
+### 💻 Windows — Windows 10 / 11 (64-bit)
+
+| Windows Package | Description |
+| :--- | :--- |
+| **Installer (`Setup.exe`)** | ✅ **Recommended** — Full installation with desktop shortcut, custom System Tray, and in-app updates |
+| **Portable (`Portable.zip`)** | No installation required — Extract and launch `LinoVPN.exe` |
+
+<div align="center">
+
+[![Windows Installer](https://img.shields.io/badge/DOWNLOAD-WINDOWS%20INSTALLER-D4A017?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Setup.exe)
+
+[![Windows Portable](https://img.shields.io/badge/DOWNLOAD-WINDOWS%20PORTABLE-243447?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Portable.zip)
+
+<br>
+
+[![All Releases](https://img.shields.io/badge/VIEW-ALL%20RELEASES-D4A017?style=for-the-badge&logo=github&logoColor=white)](https://github.com/HamidOffline/linovpn/releases)
+
+</div>
 
 ---
 
 ## ✨ What's New in LinoVPN `v3.1.0`
 
-### 🎨 Luxury Royal Gold Theme, Vazirmatn Typography &amp; Compact Config Cards
-- **New Royal Gold Theme + Classic Lino Blue:** Full Light &amp; Dark mode support across Android, Android TV, and Windows.
-- **Embedded Vazirmatn Font &amp; Persian-First Menus:** Crisp typography across every menu, dialog, and setting out of the box.
-- **Compact Framed Server Cards:** Custom space-saving card borders compatible with both Gold and Blue palettes so nearly twice as many configs fit on screen.
-- **Custom Windows System Tray &amp; Android Quick Settings Tile Icons:** Dedicated LinoVPN ribbon `L` + leaf status icons beside the Windows clock and in the Android notification shade.
-- **Proxy-First In-App Updater:** Download and install updates directly inside the app on Phone, Android TV, and Windows.
+### 🎨 Luxury Royal Gold Theme, Vazirmatn Typography & Compact Config Cards
 
-### ⚡ Smart Connection &amp; Unified Experience (Phone, Android TV &amp; Windows)
-- **Zero-Friction Onboarding &amp; Smart Auto-Connect:** Import your subscription URL or config on first launch to automatically ping and connect to the lowest-latency server.
-- **Floating Capsule Status Bar &amp; Main-Screen Subscription Card:** Live ping, exit country &amp; IP, real-time Download/Upload speeds, session volume, quota progress bar, expiry date, one-tap refresh, and batch ping.
+- **New Royal Gold Theme + Classic Lino Blue:** Full Light and Dark mode support across Android, Android TV, and Windows.
+- **Embedded Vazirmatn Font & Persian-First Menus:** Crisp typography across every menu, dialog, and setting out of the box.
+- **Compact Framed Server Cards:** Custom space-saving card borders compatible with both Gold and Blue palettes, allowing nearly twice as many configurations to fit on screen.
+- **Custom Windows System Tray & Android Quick Settings Tile Icons:** Dedicated LinoVPN ribbon `L` and leaf status icons beside the Windows clock and in the Android notification shade.
+- **Proxy-First In-App Updater:** Download and install updates directly inside the app on Android phones, Android TV, and Windows.
+
+### ⚡ Smart Connection & Unified Experience
+
+- **Zero-Friction Onboarding & Smart Auto-Connect:** Import a subscription URL or configuration on first launch, automatically ping available servers, and connect to the lowest-latency server.
+- **Floating Capsule Status Bar & Main-Screen Subscription Card:** Live ping, exit country and IP, real-time download/upload speeds, session traffic, quota progress, expiry date, one-tap refresh, and batch ping.
 - **Complete 8-Stage Android TV Overhaul (2.4.9 Base):** Full D-pad remote support across profile editors, subscriptions, routing rules, per-app proxy, QR import, backup, and in-app updates.
-- **Modern Windows Desktop (8.0.6 Base):** Avalonia UI with Drag &amp; Drop sorting, Automated Subscription Workflows, Domain Pre-Resolve, Insecure Node Cleanup, WebUI/WebAPI, System Proxy, and **TUN Mode (`wintun` with independent `Xray routeOnly`)**.
+- **Modern Windows Desktop (8.0.6 Base):** Avalonia UI with drag-and-drop sorting, automated subscription workflows, domain pre-resolve, insecure node cleanup, WebUI/WebAPI, System Proxy, and **TUN Mode (`wintun` with independent `Xray routeOnly`)**.
 
-### 🚀 Latest Anti-Censorship Cores (`Xray v26.12.27` + `Aether 2.5.1`)
-- `VLESS` (`Reality`, `XHTTP`, **`xDrive`**, `ML-KEM 768`, `Vision`, `HTTPUpgrade`, `WebSocket`, `gRPC`, `TCP`), `MASQUE (+WARP)`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria2`, `WireGuard`, `SOCKS5`, `HTTP`.
-- **Per-Profile Mux Settings**, **SNI-Spoofing (zero copy)**, `dialMode` presets (`oob.0,0`, `ttl.10`, `Decoy222.auto.chatgpt.com`), **FinalMask**, **TLS Fragment**, **UDP Noise**, **ECH**, **CurvePreferences**, **Proxy Chains**, and **Policy Groups**.
-- Built-in **Aether `v2.5.1`** with optimized MASQUE SNI defaults, **Psiphon** handshake chaining (IPv4/IPv6), **Tor / Lyrebird** pluggable transports, endpoint scanner, and one-click WARP key enrollment.
+### 🚀 Latest Anti-Censorship Cores — `Xray v26.12.27` + `Aether 2.5.1`
+
+- **Supported Protocols:** `VLESS` (`Reality`, `XHTTP`, `xDrive`, `ML-KEM 768`, `Vision`, `HTTPUpgrade`, `WebSocket`, `gRPC`, `TCP`), `MASQUE (+WARP)`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria2`, `WireGuard`, `SOCKS5`, and `HTTP`.
+- **Advanced Connection Controls:** Per-profile Mux settings, SNI spoofing (zero copy), `dialMode` presets (`oob.0,0`, `ttl.10`, `Decoy222.auto.chatgpt.com`), FinalMask, TLS Fragment, UDP Noise, ECH, CurvePreferences, Proxy Chains, and Policy Groups.
+- **Built-in Aether `v2.5.1`:** Optimized MASQUE SNI defaults, Psiphon handshake chaining (IPv4/IPv6), Tor/Lyrebird pluggable transports, endpoint scanner, and one-click WARP key enrollment.
 
 ---
 
-## 📞 Community &amp; Support
-- **Official Telegram Channel:** [@LinoVPN](https://t.me/LinoVPN)
+## 📞 Community & Support
+
+- **Official Telegram Channel:** [@LinoVPN](VPN)
 - **Customer Support:** [@LinoVPNSup](https://t.me/LinoVPNSup)
 - **Bug Reports &amp; Feature Requests:** [GitHub Issues](https://github.com/HamidOffline/linovpn/issues)
