@@ -28,60 +28,51 @@
 
 ---
 
-<div dir="rtl">
+ <div align="center">
 
-## 📥 دانلود مستقیم آخرین نسخه (`v3.1.0`)
+## 📥 دانلود مستقیم LinoVPN v3.1.0
 
-### 📱 نسخه اندروید و اندروید تی‌وی (Android / Android TV)
+**نسخه رسمی برای اندروید، اندروید تی‌وی و ویندوز**
 
-> **نکته مهم درباره به‌روزرسانی درون‌برنامه‌ای:** تمام نسخه‌های رسمی **LinoVPN** با کلید امضای اختصاصی و دائمی منتشر می‌شوند؛ کاربران نسخه‌های قبلی (`v3.0.4`، `v3.0.5` و `v3.0.6`) می‌توانند مستقیماً از داخل برنامه یا با نصب فایل جدید، **بدون حذف نسخه قبلی و بدون از دست رفتن اشتراک‌ها** به `v3.1.0` ارتقا دهند.
+### 📱 Android & Android TV
 
-| نسخه / معماری پردازنده | توضیح و دستگاه‌های سازگار | لینک دانلود مستقیم |
-| :--- | :--- | :---: |
-| **ARM64 (`arm64-v8a` — معماری ۸)** | ✅ **پیشنهادی** برای تقریباً تمام گوشی‌ها و تلویزیون‌های جدید اندروید (۶۴ بیتی) — حجم سبک‌تر (~81 MB) | [⬇️ دانلود مستقیم (arm64-v8a)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_arm64-v8a.apk) |
-| **ARMv7 (`armeabi-v7a` — معماری ۷)** | مناسب گوشی‌ها، تبلت‌ها و اندرویدباکس‌های قدیمی‌تر (۳۲ بیتی) | [⬇️ دانلود مستقیم (armeabi-v7a)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_armeabi-v7a.apk) |
-| **Universal (یونیورسال)** | قابل نصب روی تمام معماری‌های ۳۲ و ۶۴ بیتی | [⬇️ دانلود مستقیم (Universal)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_universal.apk) |
+| نسخه | توضیحات |
+|---|---|
+| **ARM64** | <badge color="success">پیشنهادی</badge> گوشی‌ها و تلویزیون‌های جدید ۶۴ بیتی |
+| **ARMv7** | دستگاه‌های قدیمی‌تر ۳۲ بیتی |
+| **Universal** | سازگار با معماری‌های ۳۲ و ۶۴ بیتی |
 
-### 💻 نسخه ویندوز (Windows 10 / 11 — ۶۴ بیتی)
-
-| نسخه ویندوز | توضیح | لینک دانلود مستقیم |
-| :--- | :--- | :---: |
-| **نسخه نصبی (`Setup.exe`)** | ✅ **پیشنهادی** — نصب کامل همراه با میانبر دسکتاپ، آیکون اختصاصی کنار ساعت و آپدیت درون‌برنامه‌ای | [⬇️ دانلود نسخه نصبی ویندوز](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Setup.exe) |
-| **نسخه پورتابل (`Portable.zip`)** | بدون نیاز به نصب — فقط از حالت فشرده خارج و `LinoVPN.exe` را اجرا کنید | [⬇️ دانلود نسخه پورتابل ویندوز](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Portable.zip) |
-
-> 📦 مشاهده تمام نسخه‌ها و تغییرات در صفحه [Releases](https://github.com/HamidOffline/linovpn/releases).
-
----
-
-## ✨ ویژگی‌های جدید و کلیدی LinoVPN `v3.1.0`
-
-### 🎨 طراحی نوین طلایی (Gold)، تایپوگرافی وزیرمتن و رابط فشرده
-- **تم جدید طلایی لوکس (Royal Gold) + آبی کلاسیک لینو:** سازگار با حالت روز و شب (🌙 / ☀️) در موبایل، اندروید تی‌وی و ویندوز.
-- **فونت وزیرمتن (Vazirmatn) و منوهای کامل فارسی:** تایپوگرافی یکپارچه فارسی در تمام صفحات، دیالوگ‌ها و منوها به‌صورت پیش‌فرض.
-- **کارت‌های فشرده و قاب‌دار کانفیگ‌ها:** طراحی اختصاصی و کم‌حجم برای نمایش تعداد بسیار بیشتری از سرورها در یک نگاه، سازگار با هر دو تم طلایی و آبی.
-- **آیکون اختصاصی کنار ساعت ویندوز (System Tray) و دکمه سریع نوتیفیکیشن اندروید (Quick Settings Tile):** نمایش وضعیت اتصال با لوگوی اختصاصی LinoVPN.
-- **به‌روزرسانی مستقیم درون‌برنامه‌ای:** دریافت پروکسی‌محور و نصب مستقیم نسخه‌های جدید از داخل برنامه روی موبایل، اندروید تی‌وی و ویندوز.
-
-### ⚡ اتصال هوشمند و تجربه کاربری یکپارچه (موبایل، تی‌وی و ویندوز)
-- **راه‌اندازی سریع در اولین اجرا (Onboarding):** دریافت لینک اشتراک یا کانفیگ، پینگ خودکار و اتصال به سریع‌ترین سرور.
-- **نوار وضعیت کپسولی پیشرفته:** نمایش پینگ واقعی، **کشور و IP خروجی**، **سرعت لحظه‌ای دانلود و آپلود** و **حجم مصرفی کل نشست**.
-- **کارت اطلاعات اشتراک در صفحه اصلی:** نمایش حجم مصرفی، تاریخ انقضا، نوار پیشرفت حجم، لینک پشتیبانی و دکمه‌های **رفرش اشتراک** و **پینگ یک‌جا**.
-- **نسل جدید رابط کاربری Android TV (نسخه ۲.۴.۹):** ناوبری کامل با کنترل تلویزیون (D-pad) در تمام بخش‌ها، ویرایشگر کامل پروفایل‌ها، اشتراک‌ها، قوانین مسیریابی، تقسیم تونل برنامه‌ها و آپدیت درون‌برنامه‌ای.
-- **نسل جدید ویندوز (بر پایه ۸.۰.۶ Desktop):** رابط مدرن با مرتب‌سازی Drag & Drop، گردش کار خودکار اشتراک‌ها، پیش‌تبدیل دامنه به IP، حذف خودکار کانفیگ‌های ناامن، WebUI/WebAPI، حالت **پروکسی سیستم** و **TUN (`wintun` با `Xray routeOnly` مستقل)**.
-
-### 🚀 آخرین هسته‌های ضدفیلترینگ (`Xray v26.12.27` + `Aether 2.5.1`)
-- پشتیبانی کامل از پروتکل‌ها و بسترهای روز:
-  - `VLESS` (`Reality`، `XHTTP`، **`xDrive`**، `ML-KEM 768`، `Vision`، `HTTPUpgrade`، `WebSocket`، `gRPC`، `TCP`)
-  - `MASQUE (+WARP)`، `VMess`، `Trojan`، `Shadowsocks`، `Hysteria2` (جهش پورت سراسری و مبهم‌سازی)، `WireGuard`، `SOCKS5`، `HTTP`
-- پشتیبانی کامل از **تنظیمات Mux مجزا برای هر کانفیگ**، **SNI-Spoofing (zero copy)**، پریست‌های جدید `dialMode` (`oob.0,0`، `ttl.10`، `Decoy222.auto.chatgpt.com`)، **FinalMask**، **TLS Fragment**، **UDP Noise**، **ECH** و **CurvePreferences**.
-- موتور کامل **Aether `v2.5.1`** با پیش‌فرض بهینه MASQUE SNI، امکان Handshake از طریق **Psiphon** (IPv4/IPv6)، شبکه **Tor / Lyrebird**، اسکنر نقطه اتصال و دریافت خودکار کلیدهای جدید WARP.
-- قوانین مسیریابی و فایل‌های GeoIP / GeoSite بهینه ایران (`FDeghy`).
+<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_arm64-v8a.apk">
+<img src="https://img.shields.io/badge/⬇%20دانلود%20ARM64-D4A017?style=for-the-badge&logo=android&logoColor=white" alt="Download ARM64">
+</a>
+<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_armeabi-v7a.apk">
+<img src="https://img.shields.io/badge/⬇%20دانلود%20ARMv7-B8860B?style=for-the-badge&logo=android&logoColor=white" alt="Download ARMv7">
+</a>
+<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_universal.apk">
+<img src="https://img.shields.io/badge/⬇%20دانلود%20Universal-8B6914?style=for-the-badge&logo=android&logoColor=white" alt="Download Universal">
+</a>
 
 ---
 
-## 📞 ارتباط و پشتیبانی
-- **کانال رسمی تلگرام:** [@LinoVPN](https://t.me/LinoVPN)
-- **پشتیبانی آنلاین:** [@LinoVPNSup](https://t.me/LinoVPNSup)
-- **گزارش مشکل و پیشنهادها:** [GitHub Issues](https://github.com/HamidOffline/linovpn/issues)
+### 💻 Windows 10 / 11 — 64-bit
+
+<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Setup.exe">
+<img src="https://img.shields.io/badge/⬇%20دانلود%20نسخه%20نصبی- D4A017?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Setup">
+</a>
+<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Portable.zip">
+<img src="https://img.shields.io/badge/⬇%20دانلود%20نسخه%20Portable-243447?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Portable">
+</a>
+
+**نسخه نصبی:** نصب کامل همراه با میانبر و امکانات برنامه.
+
+**نسخه Portable:** بدون نیاز به نصب؛ استخراج فایل و اجرای LinoVPN.exe.
+
+---
+
+<a href="https://github.com/HamidOffline/linovpn/releases/latest">
+<img src="https://img.shields.io/badge/📦%20مشاهده%20تمام%20نسخه‌ها-D4A017?style=for-the-badge&logo=github&logoColor=white" alt="All Releases">
+</a>
 
 </div>
+
+> **نکته به‌روزرسانی:** در صورت حفظ کلید امضای نسخه‌های اندروید، کاربران نسخه‌های قبلی می‌توانند نسخه جدید را بدون حذف برنامه نصب کنند. حفظ تنظیمات و اشتراک‌ها نیز به سازگاری نسخه جدید بستگی دارد.
