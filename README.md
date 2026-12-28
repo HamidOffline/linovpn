@@ -65,7 +65,7 @@
 [![All Releases](https://img.shields.io/badge/VIEW-ALL%20RELEASES-D4A017?style=for-the-badge&logo=github&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/latest)
 
 </div>
-## ✨ تازه‌های LinoVPN نسخه `v3.1.0`
+ ✨ تازه‌های LinoVPN نسخه `v3.1.0`
 
 ### 🎨 تم لوکس Royal Gold، تایپوگرافی وزیرمتن و کارت‌های فشرده سرورها
 
