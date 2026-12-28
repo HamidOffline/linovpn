@@ -26,14 +26,15 @@ on:
 permissions:
   contents: read
 
+# Do not terminate an in-progress native build merely because another run is queued.
 concurrency:
   group: android-build-preview-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,9 +88,12 @@ jobs:
             --output app/libs/libv2ray.aar
       - uses: gradle/actions/wrapper-validation@v4
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build native LinoVPN preview APKs
+      - name: Build Play Store native preview APK
         run: |
-          bash ./gradlew --no-daemon --stacktrace --info --warning-mode all -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 assemblePlaystoreDebug assembleFdroidDebug
+          bash ./gradlew --no-daemon --max-workers=2 --no-parallel --stacktrace --info --warning-mode all -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 assemblePlaystoreDebug
+      - name: Build F-Droid native preview APK
+        run: |
+          bash ./gradlew --no-daemon --max-workers=2 --no-parallel --stacktrace --info --warning-mode all -PLINO_COMPILE_SDK=37 -PLINO_TARGET_SDK=36 assembleFdroidDebug
       - uses: actions/upload-artifact@v4
         with:
           name: linovpn-android-native-preview-apks
