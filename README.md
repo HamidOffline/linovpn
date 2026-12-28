@@ -28,51 +28,42 @@
 
 ---
 
- <div align="center">
+ <div dir="rtl" align="center">
 
-## 📥 دانلود مستقیم LinoVPN v3.1.0
+## 📥 دانلود مستقیم LinoVPN نسخه 3.1.0
 
-**نسخه رسمی برای اندروید، اندروید تی‌وی و ویندوز**
+نسخه رسمی اندروید، اندروید تی‌وی و ویندوز
 
-### 📱 Android & Android TV
+### 📱 اندروید و Android TV
 
-| نسخه | توضیحات |
-|---|---|
-| **ARM64** | <badge color="success">پیشنهادی</badge> گوشی‌ها و تلویزیون‌های جدید ۶۴ بیتی |
-| **ARMv7** | دستگاه‌های قدیمی‌تر ۳۲ بیتی |
-| **Universal** | سازگار با معماری‌های ۳۲ و ۶۴ بیتی |
+**ARM64 — پیشنهاد‌شده برای دستگاه‌های جدید**
 
-<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_arm64-v8a.apk">
-<img src="https://img.shields.io/badge/⬇%20دانلود%20ARM64-D4A017?style=for-the-badge&logo=android&logoColor=white" alt="Download ARM64">
-</a>
-<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_armeabi-v7a.apk">
-<img src="https://img.shields.io/badge/⬇%20دانلود%20ARMv7-B8860B?style=for-the-badge&logo=android&logoColor=white" alt="Download ARMv7">
-</a>
-<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_universal.apk">
-<img src="https://img.shields.io/badge/⬇%20دانلود%20Universal-8B6914?style=for-the-badge&logo=android&logoColor=white" alt="Download Universal">
-</a>
+[![Download ARM64](https://img.shields.io/badge/DOWNLOAD-ARM64-D4A017?style=for-the-badge&logo=android&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_arm64-v8a.apk)
+
+**ARMv7 — برای دستگاه‌های قدیمی‌تر**
+
+[![Download ARMv7](https://img.shields.io/badge/DOWNLOAD-ARMv7-B8860B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_armeabi-v7a.apk)
+
+**Universal — سازگار با معماری‌های ۳۲ و ۶۴ بیتی**
+
+[![Download Universal](https://img.shields.io/badge/DOWNLOAD-UNIVERSAL-8B6914?style=for-the-badge&logo=android&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_universal.apk)
 
 ---
 
-### 💻 Windows 10 / 11 — 64-bit
+### 💻 ویندوز ۱۰ و ۱۱ — ۶۴ بیتی
 
-<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Setup.exe">
-<img src="https://img.shields.io/badge/⬇%20دانلود%20نسخه%20نصبی- D4A017?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Setup">
-</a>
-<a href="https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Portable.zip">
-<img src="https://img.shields.io/badge/⬇%20دانلود%20نسخه%20Portable-243447?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Portable">
-</a>
+**نسخه نصبی**
 
-**نسخه نصبی:** نصب کامل همراه با میانبر و امکانات برنامه.
+[![Windows Setup](https://img.shields.io/badge/DOWNLOAD-SETUP-D4A017?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Setup.exe)
 
-**نسخه Portable:** بدون نیاز به نصب؛ استخراج فایل و اجرای LinoVPN.exe.
+**نسخه قابل‌حمل — بدون نیاز به نصب**
+
+[![Windows Portable](https://img.shields.io/badge/DOWNLOAD-PORTABLE-243447?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/download/v3.1.0/LinoVPN_3.1.0_Windows_x64_Portable.zip)
 
 ---
 
-<a href="https://github.com/HamidOffline/linovpn/releases/latest">
-<img src="https://img.shields.io/badge/📦%20مشاهده%20تمام%20نسخه‌ها-D4A017?style=for-the-badge&logo=github&logoColor=white" alt="All Releases">
-</a>
+[![All Releases](https://img.shields.io/badge/VIEW-ALL%20RELEASES-D4A017?style=for-the-badge&logo=github&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/latest)
 
 </div>
 
-> **نکته به‌روزرسانی:** در صورت حفظ کلید امضای نسخه‌های اندروید، کاربران نسخه‌های قبلی می‌توانند نسخه جدید را بدون حذف برنامه نصب کنند. حفظ تنظیمات و اشتراک‌ها نیز به سازگاری نسخه جدید بستگی دارد.
+> **نکته:** امکان نصب نسخه جدید روی نسخه قبلی اندروید به حفظ کلید امضای یکسان وابسته است. حفظ تنظیمات و اشتراک نیز به سازگاری نسخه جدید بستگی دارد.
