@@ -64,8 +64,7 @@
 
 [![All Releases](https://img.shields.io/badge/VIEW-ALL%20RELEASES-D4A017?style=for-the-badge&logo=github&logoColor=white)](https://github.com/HamidOffline/linovpn/releases/latest)
 
-</div>
-# ✨ تازه‌های LinoVPN نسخه `v3.1.0`
+</div> <h1 align="right">✨ تازه‌های LinoVPN نسخه <code>v3.1.0</code></h1>
 
 ### 🎨 تم لوکس Royal Gold، تایپوگرافی وزیرمتن و کارت‌های فشرده سرورها
 
@@ -85,9 +84,12 @@
 ### 🚀 هسته‌های جدید ضدسانسور — `Xray v26.12.27` و `Aether 2.5.1`
 
 - **پشتیبانی از پروتکل‌ها و انتقال‌های ارتباطی:**
+
   `VLESS` شامل (`Reality`، `XHTTP`، `xDrive`، `ML-KEM 768`، `Vision`، `HTTPUpgrade`، `WebSocket`، `gRPC` و `TCP`)، همچنین `MASQUE (+WARP)`، `VMess`، `Trojan`، `Shadowsocks`، `Hysteria2`، `WireGuard`، `SOCKS5` و `HTTP`.
+
 - **تنظیمات پیشرفته اتصال:** تنظیمات اختصاصی Mux برای هر پروفایل، جعل SNI با روش Zero-Copy، پیش‌تنظیم‌های `dialMode` شامل (`oob.0,0`، `ttl.10` و `Decoy222.auto.chatgpt.com`)، قابلیت‌های FinalMask، TLS Fragment، UDP Noise، ECH، CurvePreferences، Proxy Chains و Policy Groups.
+
 - **هسته داخلی Aether نسخه `v2.5.1`:** تنظیمات بهینه SNI برای MASQUE، زنجیره‌سازی Handshake با Psiphon برای IPv4 و IPv6، انتقال‌های قابل‌جایگزینی Tor و Lyrebird، اسکنر Endpoint و ثبت کلید WARP با یک کلیک.
 
 ---
-> **نکته:** امکان نصب نسخه جدید روی نسخه قبلی اندروید به حفظ کلید امضای یکسان وابسته است. حفظ تنظیمات و اشتراک نیز به سازگاری نسخه جدید بستگی دارد.
+
